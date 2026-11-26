@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Toshcon admin
 
-## Getting Started
+Next.js admin with shared Axios clients and Zod validation.
 
-First, run the development server:
+## Local development
 
 ```bash
+npm install
+cp .env.example .env
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Run the backend separately with `npm run dev` from `../server`. It listens on
+port `4000` by default; admin runs at `http://localhost:3000`.
+The home page calls `GET /health` and displays the returned `healthy` status,
+with loading, error, and retry states.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```text
+app/                       Pages and layouts
+components/health/         Server health UI
+components/ui/             Shared UI primitives
+constants/apis.ts          Endpoint paths grouped under server and zoho
+env.ts                     Collects and validates environment variables
+lib/axios/clients.ts       Shared serverClient and zohoClient instances
+services/server/health.ts  Server health request using the shared client
+validations/               Zod schemas and inferred types
+```
 
-## Learn More
+## Environment
 
-To learn more about Next.js, take a look at the following resources:
+Next.js loads `.env`. `env.ts` explicitly collects the needed variables, validates
+them together with `validations/env.schema.ts`, and exports a frozen, typed `env`.
+All consumers must import this export instead of reading `process.env` directly.
+Add future variables to the schema, `env.ts`, and `.env.example`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SERVER_BASE_URL` | Backend base URL, locally `http://localhost:4000`. |
+| `NEXT_PUBLIC_ZOHO_BASE_URL` | Zoho API base URL; adjust the example for your account's region. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Both variables are required and must be HTTP(S) URLs. These public URLs are
+bundled at build time; restart development or rebuild after changing them.
+Never place credentials or Zoho OAuth tokens in `NEXT_PUBLIC_` variables.
+Only the Zoho client and endpoint namespace are prepared; no authenticated Zoho
+integration is implemented yet.
 
-## Deploy on Vercel
+## Adding requests
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Add endpoint keys under `APIS.server` or `APIS.zoho` in `constants/apis.ts`, then
+use the matching `serverClient` or `zohoClient` in a feature service. Keep request
+logic out of UI components and Zod schemas in `validations/`, exported through
+`validations/index.ts`. The health service demonstrates response validation.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+For a different admin origin, set `ADMIN_ORIGIN` in the backend `.env` so its
+CORS configuration allows the browser requests. If the backend port changes,
+update its `PORT` and admin's `NEXT_PUBLIC_SERVER_BASE_URL` together.
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+# toshcon-admin
