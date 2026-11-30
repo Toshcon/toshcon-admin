@@ -62,7 +62,7 @@ export function ProductsTable() {
   return (
     <div className="min-w-0 space-y-6">
       <RecordsPageHeader title="Products" description="Browse product inventory, categories, stock, and customer-specific prices." />
-      <RecordsTable data={products} columns={columns} entityName="products" searchPlaceholder="Search name, SKU, category…" searchText={searchText} filters={filters} />
+      <RecordsTable data={products} columns={columns} entityName="products" searchPlaceholder="Search names, SKU, category…" searchText={searchText} filters={filters} />
     </div>
   );
 }
