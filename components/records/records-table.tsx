@@ -22,12 +22,12 @@ export interface RecordFilter<T> {
 
 const pageSizes = [10, 20, 50].map((value) => ({ value, label: String(value) }));
 
-export function RecordsPageHeader({ title, description }: { title: string; description: string }) {
+export function RecordsPageHeader({ title, description, sample = true }: { title: string; description: string; sample?: boolean }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        <Badge variant="outline">Sample data</Badge>
+        {sample && <Badge variant="outline">Sample data</Badge>}
       </div>
       <p className="text-sm text-muted-foreground">{description}</p>
     </div>

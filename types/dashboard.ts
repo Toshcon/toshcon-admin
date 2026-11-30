@@ -10,11 +10,6 @@ export type EnquiryStatus =
 export type TrendInterval = "daily" | "weekly" | "monthly";
 export type EnquiryPeriod = 30 | 60 | 90;
 
-export interface DashboardCustomerRequest {
-  id: string;
-  status: "pending" | "approved" | "rejected";
-}
-
 export interface DashboardEnquiry {
   id: string;
   createdAt: string;

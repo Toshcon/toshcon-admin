@@ -16,7 +16,6 @@ import {
 import { EnquiryBreakdownChart } from "@/components/dashboard/enquiry-breakdown-chart";
 import { EnquiryTrendChart } from "@/components/dashboard/enquiry-trend-chart";
 import { getEnquiryAnalytics } from "@/lib/dashboard/enquiry-analytics";
-import { createMockCustomerRequests } from "@/lib/dashboard/mock-customer-requests";
 import { createMockEnquiries, MOCK_REFERENCE_DATE } from "@/lib/dashboard/mock-enquiries";
 import type { EnquiryPeriod, TrendInterval } from "@/types/dashboard";
 
@@ -31,10 +30,6 @@ export function EnquiryDashboard() {
   const [period, setPeriod] = useState<EnquiryPeriod>(30);
   const [interval, setInterval] = useState<TrendInterval>("daily");
   const enquiries = useMemo(() => createMockEnquiries(seed), [seed]);
-  const pendingCustomerRequests = useMemo(
-    () => createMockCustomerRequests(seed).filter((request) => request.status === "pending").length,
-    [seed],
-  );
   const analytics = useMemo(
     () => getEnquiryAnalytics(enquiries, { days: period, interval, asOf: MOCK_REFERENCE_DATE }),
     [enquiries, period, interval],
@@ -44,7 +39,6 @@ export function EnquiryDashboard() {
     { label: "Total enquiries", value: analytics.total },
     { label: "Open enquiries", value: analytics.open },
     { label: "Open for 15+ days", value: analytics.overdue },
-    { label: "Pending customer requests", value: pendingCustomerRequests },
   ];
 
   return (
@@ -52,7 +46,7 @@ export function EnquiryDashboard() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+            <h2 className="text-xl font-semibold tracking-tight">Enquiries</h2>
             <Badge variant="outline">Sample data</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
@@ -85,7 +79,7 @@ export function EnquiryDashboard() {
 
       <p className="sr-only" role="status">Showing sample dataset {seed} for the last {period} days.</p>
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
         {metrics.map((metric) => (
           <Card key={metric.label} size="sm">
             <CardHeader>
