@@ -2,37 +2,29 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { cloneElement, useEffect, useId, useState, type FormEvent, type ReactElement } from "react";
-import { ArrowLeft } from "lucide-react";
+import { useState, type FormEvent, useEffect } from "react";
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FormError, FormField } from "@/components/shared/form-fields";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { customerTypeLabels, formatRecordDate } from "@/lib/records/format";
-import { mockProducts } from "@/lib/records/mock-data";
-import type { ProductRecord } from "@/types/records";
-import { ProductFiles } from "./product-files";
-import { getProductDraft, saveProductDraft, type ProductFile } from "./product-session";
+import { productErrorMessage, saveProductSection, fetchProduct, fetchProductOptions } from "@/lib/products/api";
+import { ProductFiles } from "@/components/products/media/product-files";
+import { ProductDetailsFields } from "./forms/product-details-fields";
+import type { ProductDraft, ProductFile, ProductOptions } from "@/types/products";
+import { EditorSkeleton } from "@/components/records/loading";
 
 const tabs = ["Product Details", "Product Gallery", "Product Documentation"] as const;
-const selectClass = "h-8 w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm font-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
-function Field({ label, children }: { label: string; children: ReactElement<{ id?: string }> }) {
-  const id = useId();
-
-  return (
-    <div className="min-w-0 space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      {cloneElement(children, { id })}
-    </div>
-  );
-}
-
-export function ProductEditor({ product }: { product: ProductRecord }) {
-  const [initial] = useState(() => getProductDraft(product));
+export function ProductEditor({ initial, options, loadError = "", onRetry, loading = false }: {
+  initial: ProductDraft;
+  options: ProductOptions;
+  loadError?: string;
+  onRetry?: () => void;
+  loading?: boolean;
+}) {
   const [details, setDetails] = useState(initial.product);
   const [images, setImages] = useState(initial.images);
   const [documents, setDocuments] = useState(initial.documents);
@@ -41,34 +33,17 @@ export function ProductEditor({ product }: { product: ProductRecord }) {
   const [pending, setPending] = useState<{ tab: number } | { href: string } | null>(null);
   const [busyTab, setBusyTab] = useState<number | null>(null);
   const [messages, setMessages] = useState(["", "", ""]);
-  const [saved, setSaved] = useState(initial);
-  const sameFiles = (current: ProductFile[], previous: ProductFile[]) => current.length === previous.length && current.every((file, index) => file.id === previous[index].id && file.url === previous[index].url && file.displayName === previous[index].displayName);
+  const [saved, setSaved] = useState(() => ({ ...initial, product: details }));
+  const [saveError, setSaveError] = useState("");
+  const sameFiles = (current: ProductFile[], previous: ProductFile[]) => current.length === previous.length && current.every((file, index) => file.id === previous[index].id && file.key === previous[index].key && file.displayName === previous[index].displayName);
   const dirty = [JSON.stringify(details) !== JSON.stringify(saved.product), !sameFiles(images, saved.images), !sameFiles(documents, saved.documents)];
   const hasUnsavedChanges = dirty.some(Boolean);
 
-  useEffect(() => {
-    if (!hasUnsavedChanges && busyTab === null) return;
-    function beforeUnload(event: BeforeUnloadEvent) {
-      event.preventDefault();
-    }
-    function navigate(event: MouseEvent) {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
-      if (!link || link.hasAttribute("download") || link.target === "_blank" || link.origin !== window.location.origin || link.href === window.location.href) return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (busyTab === null) setPending({ href: link.pathname + link.search + link.hash });
-    }
-    window.addEventListener("beforeunload", beforeUnload);
-    document.addEventListener("click", navigate, true);
-    return () => {
-      window.removeEventListener("beforeunload", beforeUnload);
-      document.removeEventListener("click", navigate, true);
-    };
-  }, [hasUnsavedChanges, busyTab]);
+  useUnsavedChanges(hasUnsavedChanges, busyTab !== null, (href) => setPending({ href }));
 
   function selectTab(next: number) {
     if (next === tab || busyTab !== null) return;
+    setSaveError("");
     if (dirty[tab]) setPending({ tab: next });
     else {
       setTab(next);
@@ -78,6 +53,7 @@ export function ProductEditor({ product }: { product: ProductRecord }) {
 
   function discardAndContinue() {
     if (!pending) return;
+    setSaveError("");
     if ("href" in pending) {
       setDetails(saved.product);
       setImages(saved.images);
@@ -93,14 +69,8 @@ export function ProductEditor({ product }: { product: ProductRecord }) {
     }
     setPending(null);
   }
-  const categories = [...new Map(mockProducts.map((item) => [item.productCategoryId, { id: item.productCategoryId, name: item.categoryName }])).values()];
-  const types = [...new Map(mockProducts.filter((item) => item.productCategoryId === details.productCategoryId).map((item) => [item.productTypeId, { id: item.productTypeId, name: item.productTypeName }])).values()];
 
-  function update<K extends keyof ProductRecord>(key: K, value: ProductRecord[K]) {
-    setDetails((current) => ({ ...current, [key]: value }));
-  }
-
-  function save(event: FormEvent<HTMLFormElement>, index: number) {
+  async function save(event: FormEvent<HTMLFormElement>, index: number) {
     event.preventDefault();
     const invalid = event.currentTarget.querySelector<HTMLInputElement>(":invalid");
     if (invalid) {
@@ -109,9 +79,21 @@ export function ProductEditor({ product }: { product: ProductRecord }) {
     }
     if (busyTab !== null) return;
     const draft = { product: index === 0 ? details : saved.product, images: index === 1 ? images : saved.images, documents: index === 2 ? documents : saved.documents };
-    saveProductDraft(draft);
-    setSaved(draft);
-    setMessages((current) => current.map((message, tabIndex) => tabIndex === index ? "Saved for this session." : message));
+    setBusyTab(index);
+    setSaveError("");
+    try {
+      const result = await saveProductSection(saved.product.id, index, draft);
+      setSaved((current) => ({ product: index === 0 ? result.product : { ...current.product, updatedAt: result.product.updatedAt }, images: index === 1 ? result.images : current.images, documents: index === 2 ? result.documents : current.documents }));
+      if (index === 0) setDetails(result.product);
+      else setDetails((current) => ({ ...current, updatedAt: result.product.updatedAt }));
+      if (index === 1) setImages(result.images);
+      if (index === 2) setDocuments(result.documents);
+      setMessages((current) => current.map((message, tabIndex) => tabIndex === index ? "Saved successfully." : message));
+    } catch (error) {
+      setSaveError(productErrorMessage(error));
+    } finally {
+      setBusyTab(null);
+    }
   }
 
   return (
@@ -120,10 +102,10 @@ export function ProductEditor({ product }: { product: ProductRecord }) {
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">Edit product</h1>
-          <Badge variant="outline">Sample data</Badge>
         </div>
-        <p className="text-sm text-muted-foreground">Edits and files are saved for this app session and reset when you reload the page.</p>
+        <p className="text-sm text-muted-foreground">Manage product details, images, and documentation.</p>
       </div>
+      {loadError && <FormError message={loadError} onRetry={onRetry} retrying={loading} />}
       <div className="space-y-5">
         <div className="flex min-w-0 items-center justify-between gap-3 border-b pb-2">
           <div role="tablist" aria-label="Product sections" className="-mb-2 flex min-w-0 gap-4 overflow-x-auto sm:gap-6">
@@ -148,69 +130,29 @@ export function ProductEditor({ product }: { product: ProductRecord }) {
               >{label}</button>
             ))}
           </div>
-          <Button type="submit" form={`product-form-${tab}`} aria-label={`Save ${tabs[tab]}`} disabled={!dirty[tab] || busyTab !== null}>Save</Button>
+          <Button type="submit" form={`product-form-${tab}`} aria-label={`Save ${tabs[tab]}`} disabled={!dirty[tab] || busyTab !== null}>{busyTab !== null && <LoaderCircle className="size-4 animate-spin" />}Save</Button>
         </div>
-        <p role="status" className={dirty[tab] || busyTab === tab || messages[tab] ? "text-xs text-muted-foreground" : "sr-only"}>{busyTab === tab ? "Reading files…" : dirty[tab] ? "Unsaved changes" : messages[tab] || "No unsaved changes"}</p>
+        <p role="status" className={dirty[tab] || busyTab === tab || messages[tab] ? "text-xs text-muted-foreground" : "sr-only"}>{busyTab === tab ? "Please wait…" : dirty[tab] ? "Unsaved changes" : messages[tab] || "No unsaved changes"}</p>
+        {saveError && <FormError message={saveError} />}
         {tabs.map((label, index) => (
           <div key={label} role="tabpanel" id={`product-panel-${index}`} data-tab={index} aria-labelledby={`product-tab-${index}`} hidden={tab !== index} tabIndex={0} className="outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <form id={`product-form-${index}`} noValidate onSubmit={(event) => save(event, index)}>
               <Card>
                 <CardHeader>
                   <CardTitle className="font-sans text-base font-semibold">{label}</CardTitle>
-                  <CardDescription>{index === 0 ? "Manage product information, inventory, and customer-specific prices." : index === 1 ? "Manage product images and their display order." : "Manage product documents, display names, and their display order."}</CardDescription>
+                  <CardDescription>{index === 0 ? "Manage product information, inventory, pricing, and tax details." : index === 1 ? "Manage product images and their display order." : "Manage product documents, display names, and their display order."}</CardDescription>
                 </CardHeader>
                 <CardContent>
+                  <fieldset disabled={busyTab !== null} className="min-w-0">
                   {index === 0 ? (
                     <div className="space-y-6">
-                      <div className="grid gap-5 sm:grid-cols-2">
-                        <Field label="Name"><Input required pattern=".*\S.*" value={details.name} onChange={(event) => update("name", event.target.value)} /></Field>
-                        <Field label="SKU"><Input value={details.sku ?? ""} onChange={(event) => update("sku", event.target.value || null)} /></Field>
-                        <Field label="Slug"><Input required pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Use lowercase letters, numbers, and single hyphens between words." value={details.slug} onChange={(event) => update("slug", event.target.value)} /></Field>
-                        <Field label="Status">
-                          <select className={selectClass} value={String(details.isActive)} onChange={(event) => update("isActive", event.target.value === "true")}>
-                            <option value="true">Active</option><option value="false">Inactive</option>
-                          </select>
-                        </Field>
-                        <Field label="Category">
-                          <select className={selectClass} value={details.productCategoryId} onChange={(event) => {
-                            const category = categories.find((item) => item.id === event.target.value)!;
-                            const type = mockProducts.find((item) => item.productCategoryId === category.id)!;
-                            setDetails((current) => ({ ...current, productCategoryId: category.id, categoryName: category.name, productTypeId: type.productTypeId, productTypeName: type.productTypeName }));
-                          }}>
-                            {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                          </select>
-                        </Field>
-                        <Field label="Product type">
-                          <select className={selectClass} value={details.productTypeId} onChange={(event) => {
-                            const type = types.find((item) => item.id === event.target.value)!;
-                            setDetails((current) => ({ ...current, productTypeId: type.id, productTypeName: type.name }));
-                          }}>
-                            {types.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                          </select>
-                        </Field>
-                        <Field label="Stock quantity"><Input type="number" required min="0" max={Number.MAX_SAFE_INTEGER} step="1" value={Number.isNaN(details.stockQuantity) ? "" : details.stockQuantity} onChange={(event) => update("stockQuantity", event.target.valueAsNumber)} /></Field>
-                        <Field label="Banner image"><Input value={details.bannerImage ?? ""} placeholder="Image URL or storage key" onChange={(event) => update("bannerImage", event.target.value || null)} /></Field>
+                      <div className="max-w-md">
+                        <FormField label="Zoho ID"><Input disabled readOnly value={details.zId} /></FormField>
                       </div>
-                      <Field label="Description"><Textarea className="min-h-28" value={details.description ?? ""} onChange={(event) => update("description", event.target.value || null)} /></Field>
-                      <div className="space-y-4 border-t pt-5">
-                        <h2 className="font-sans text-base leading-snug font-semibold">Prices by customer type</h2>
-                        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                          {details.prices.map((price) => (
-                            <Field key={price.id} label={`${customerTypeLabels[price.userType]} price (INR)`}>
-                              <Input type="number" required min="0" step="0.01" value={price.price} onChange={(event) => update("prices", details.prices.map((item) => item.id === price.id ? { ...item, price: event.target.value } : item))} />
-                            </Field>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="grid gap-5 border-t pt-5 sm:grid-cols-2">
-                        <Field label="Product ID"><Input readOnly value={details.id} /></Field>
-                        <Field label="Category ID"><Input readOnly value={details.productCategoryId} /></Field>
-                        <Field label="Product type ID"><Input readOnly value={details.productTypeId} /></Field>
-                        <Field label="Created"><Input readOnly value={formatRecordDate(details.createdAt)} /></Field>
-                        <Field label="Updated"><Input readOnly value={formatRecordDate(details.updatedAt)} /></Field>
-                      </div>
+                      <ProductDetailsFields details={details} options={options} onChange={(values) => setDetails((current) => ({ ...current, ...values }))} onLoadingChange={(loading) => setBusyTab(loading ? 0 : null)} />
                     </div>
                   ) : index === 1 ? <ProductFiles kind="images" files={images} onChange={setImages} onLoadingChange={(loading) => setBusyTab(loading ? 1 : null)} /> : <ProductFiles kind="documents" files={documents} onChange={setDocuments} onLoadingChange={(loading) => setBusyTab(loading ? 2 : null)} />}
+                  </fieldset>
                 </CardContent>
               </Card>
             </form>
@@ -231,4 +173,32 @@ export function ProductEditor({ product }: { product: ProductRecord }) {
       </AlertDialog>
     </div>
   );
+}
+
+export function ProductLoader({ id }: { id: string }) {
+  const [draft, setDraft] = useState<ProductDraft | null>(null);
+  const [options, setOptions] = useState<ProductOptions | null>(null);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.allSettled([fetchProduct(id, controller.signal), fetchProductOptions(controller.signal)]).then(([product, options]) => {
+      if (controller.signal.aborted) return;
+      if (product.status === "fulfilled") setDraft(product.value);
+      if (options.status === "fulfilled") setOptions(options.value);
+      setError(product.status === "rejected" ? productErrorMessage(product.reason) : options.status === "rejected" ? "Product details are available, but category choices couldn’t be loaded. Please try again." : "");
+      setLoading(false);
+    });
+    return () => controller.abort();
+  }, [id, attempt]);
+
+  const retry = () => { setLoading(true); setAttempt((value) => value + 1); };
+  if (!draft) return <EditorSkeleton kind="product" error={error} onRetry={retry} retrying={loading && Boolean(error)} />;
+  const fallbackOptions: ProductOptions = {
+    categories: [{ id: draft.product.productCategoryId, name: draft.product.categoryName }],
+    types: [{ id: draft.product.productTypeId, name: draft.product.productTypeName, productCategoryId: draft.product.productCategoryId }],
+  };
+  return <ProductEditor initial={draft} options={options ?? fallbackOptions} loadError={error} onRetry={retry} loading={loading} />;
 }

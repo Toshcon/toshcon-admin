@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
+  FolderTree,
   LogOut,
   MessageSquare,
   Package,
@@ -28,6 +29,7 @@ import {
 const navigation = [
   { title: "Dashboard", href: "/", icon: LayoutDashboard },
   { title: "Products", href: "/products", icon: Package },
+  { title: "Categories", href: "/categories", icon: FolderTree },
   { title: "Customer", href: "/customer", icon: Users },
   { title: "Enquiries", href: "/enquiries", icon: MessageSquare },
   { title: "Orders", href: "/orders", icon: ShoppingCart },
@@ -37,6 +39,9 @@ export function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { setOpenMobile } = useSidebar();
+  const activeItem = [...navigation].sort((a, b) => b.href.length - a.href.length).find((item) =>
+    pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`)),
+  );
 
   return (
     <Sidebar>
@@ -63,9 +68,7 @@ export function AdminSidebar() {
             <nav aria-label="Main navigation">
               <SidebarMenu className="gap-1">
                 {navigation.map((item) => {
-                  const isActive =
-                    pathname === item.href ||
-                    (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+                  const isActive = activeItem?.href === item.href;
 
                   return (
                     <SidebarMenuItem key={item.href}>
