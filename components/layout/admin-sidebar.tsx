@@ -1,14 +1,17 @@
 "use client";
 
+import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Building2,
   LayoutDashboard,
   LogOut,
   MessageSquare,
   Package,
   ShoppingCart,
+  UserCheck,
   Users,
 } from "lucide-react";
 import {
@@ -22,21 +25,33 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
 
-const navigation = [
-  { title: "Dashboard", href: "/", icon: LayoutDashboard },
-  { title: "Products", href: "/products", icon: Package },
-  { title: "Customer", href: "/customer", icon: Users },
-  { title: "Enquiries", href: "/enquiries", icon: MessageSquare },
-  { title: "Orders", href: "/orders", icon: ShoppingCart },
+const navigationGroups = [
+  [
+    { title: "Dashboard", href: "/", icon: LayoutDashboard },
+    { title: "Products", href: "/products", icon: Package },
+  ],
+  [
+    { title: "User", href: "/user", icon: Users },
+    { title: "User request", href: "/user/requests", icon: UserCheck },
+    { title: "Organisation", href: "/organisations", icon: Building2 },
+  ],
+  [
+    { title: "Enquiries", href: "/enquiries", icon: MessageSquare },
+    { title: "Orders", href: "/orders", icon: ShoppingCart },
+  ],
 ] as const;
 
 export function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { setOpenMobile } = useSidebar();
+  const activeHref = navigationGroups.flat()
+    .filter((item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`)))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
     <Sidebar>
@@ -61,32 +76,35 @@ export function AdminSidebar() {
         <SidebarGroup className="p-3">
           <SidebarGroupContent>
             <nav aria-label="Main navigation">
-              <SidebarMenu className="gap-1">
-                {navigation.map((item) => {
-                  const isActive =
-                    pathname === item.href ||
-                    (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+              {navigationGroups.map((group, index) => (
+                <Fragment key={group[0].href}>
+                  {index > 0 && <SidebarSeparator className="mx-0 my-3" />}
+                  <SidebarMenu className="gap-1">
+                    {group.map((item) => {
+                      const isActive = activeHref === item.href;
 
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton
-                        isActive={isActive}
-                        className="data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary data-active:hover:text-primary-foreground data-active:active:bg-primary data-active:active:text-primary-foreground"
-                        render={
-                          <Link
-                            href={item.href}
-                            aria-current={isActive ? "page" : undefined}
-                          />
-                        }
-                        onClick={() => setOpenMobile(false)}
-                      >
-                        <item.icon />
-                        <span>{item.title}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
+                      return (
+                        <SidebarMenuItem key={item.href}>
+                          <SidebarMenuButton
+                            isActive={isActive}
+                            className="data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary data-active:hover:text-primary-foreground data-active:active:bg-primary data-active:active:text-primary-foreground"
+                            render={
+                              <Link
+                                href={item.href}
+                                aria-current={isActive ? "page" : undefined}
+                              />
+                            }
+                            onClick={() => setOpenMobile(false)}
+                          >
+                            <item.icon />
+                            <span>{item.title}</span>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </Fragment>
+              ))}
             </nav>
           </SidebarGroupContent>
         </SidebarGroup>
