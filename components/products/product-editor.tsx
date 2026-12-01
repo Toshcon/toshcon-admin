@@ -1,29 +1,40 @@
 "use client";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+} from "@/components/ui";
+import { Loader } from "@/components/shared/loader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, useEffect } from "react";
+import { useState, type FormEvent } from "react";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
-import { ArrowLeft, LoaderCircle } from "lucide-react";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FormError, FormField } from "@/components/shared/form-fields";
-import { Input } from "@/components/ui/input";
-import { productErrorMessage, saveProductSection, fetchProduct, fetchProductOptions } from "@/lib/products/api";
+import { ArrowLeft } from "lucide-react";
+import { FormError, FormField, PageLoadError } from "@/components/shared/form-fields";
+import { productErrorMessage, saveProductSection } from "@/lib/products/api";
 import { ProductFiles } from "@/components/products/media/product-files";
 import { ProductDetailsFields } from "./forms/product-details-fields";
 import type { ProductDraft, ProductFile, ProductOptions } from "@/types/products";
-import { EditorSkeleton } from "@/components/records/loading";
 
 const tabs = ["Product Details", "Product Gallery", "Product Documentation"] as const;
 
-export function ProductEditor({ initial, options, loadError = "", onRetry, loading = false }: {
+export function ProductEditor({ initial, options, loadError = "" }: {
   initial: ProductDraft;
   options: ProductOptions;
   loadError?: string;
-  onRetry?: () => void;
-  loading?: boolean;
 }) {
   const [details, setDetails] = useState(initial.product);
   const [images, setImages] = useState(initial.images);
@@ -105,7 +116,7 @@ export function ProductEditor({ initial, options, loadError = "", onRetry, loadi
         </div>
         <p className="text-sm text-muted-foreground">Manage product details, images, and documentation.</p>
       </div>
-      {loadError && <FormError message={loadError} onRetry={onRetry} retrying={loading} />}
+      {loadError && <PageLoadError message={loadError} />}
       <div className="space-y-5">
         <div className="flex min-w-0 items-center justify-between gap-3 border-b pb-2">
           <div role="tablist" aria-label="Product sections" className="-mb-2 flex min-w-0 gap-4 overflow-x-auto sm:gap-6">
@@ -130,7 +141,7 @@ export function ProductEditor({ initial, options, loadError = "", onRetry, loadi
               >{label}</button>
             ))}
           </div>
-          <Button type="submit" form={`product-form-${tab}`} aria-label={`Save ${tabs[tab]}`} disabled={!dirty[tab] || busyTab !== null}>{busyTab !== null && <LoaderCircle className="size-4 animate-spin" />}Save</Button>
+          <Button type="submit" form={`product-form-${tab}`} aria-label={`Save ${tabs[tab]}`} disabled={!dirty[tab] || busyTab !== null}>{busyTab !== null && <Loader className="size-4" />}Save</Button>
         </div>
         <p role="status" className={dirty[tab] || busyTab === tab || messages[tab] ? "text-xs text-muted-foreground" : "sr-only"}>{busyTab === tab ? "Please wait…" : dirty[tab] ? "Unsaved changes" : messages[tab] || "No unsaved changes"}</p>
         {saveError && <FormError message={saveError} />}
@@ -173,32 +184,4 @@ export function ProductEditor({ initial, options, loadError = "", onRetry, loadi
       </AlertDialog>
     </div>
   );
-}
-
-export function ProductLoader({ id }: { id: string }) {
-  const [draft, setDraft] = useState<ProductDraft | null>(null);
-  const [options, setOptions] = useState<ProductOptions | null>(null);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    Promise.allSettled([fetchProduct(id, controller.signal), fetchProductOptions(controller.signal)]).then(([product, options]) => {
-      if (controller.signal.aborted) return;
-      if (product.status === "fulfilled") setDraft(product.value);
-      if (options.status === "fulfilled") setOptions(options.value);
-      setError(product.status === "rejected" ? productErrorMessage(product.reason) : options.status === "rejected" ? "Product details are available, but category choices couldn’t be loaded. Please try again." : "");
-      setLoading(false);
-    });
-    return () => controller.abort();
-  }, [id, attempt]);
-
-  const retry = () => { setLoading(true); setAttempt((value) => value + 1); };
-  if (!draft) return <EditorSkeleton kind="product" error={error} onRetry={retry} retrying={loading && Boolean(error)} />;
-  const fallbackOptions: ProductOptions = {
-    categories: [{ id: draft.product.productCategoryId, name: draft.product.categoryName }],
-    types: [{ id: draft.product.productTypeId, name: draft.product.productTypeName, productCategoryId: draft.product.productCategoryId }],
-  };
-  return <ProductEditor initial={draft} options={options ?? fallbackOptions} loadError={error} onRetry={retry} loading={loading} />;
 }

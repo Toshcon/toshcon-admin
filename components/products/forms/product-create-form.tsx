@@ -1,17 +1,30 @@
 "use client";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+} from "@/components/ui";
+import { Loader } from "@/components/shared/loader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, LoaderCircle } from "lucide-react";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { FormFieldsSkeleton } from "@/components/records/loading";
-import { FormError, FormField } from "@/components/shared/form-fields";
+import { useRef, useState, type FormEvent } from "react";
+import { ArrowLeft } from "lucide-react";
+import { FormError, FormField, PageLoadError } from "@/components/shared/form-fields";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
-import { createProduct, fetchProductOptions, productErrorMessage } from "@/lib/products/api";
+import { createProduct, productErrorMessage } from "@/lib/products/api";
 import type { ProductCreateInput, ProductInput, ProductOptions } from "@/types/products";
 import { slugify } from "@/lib/products/slugify";
 import { ProductDetailsFields } from "./product-details-fields";
@@ -23,14 +36,10 @@ const emptyProduct: ProductCreateInput = {
   productGroup: null, productCode: null, hsnCode: null,
 };
 
-export function ProductCreateForm() {
+export function ProductCreateForm({ options, loadError = "" }: { options: ProductOptions | null; loadError?: string }) {
   const router = useRouter();
   const [details, setDetails] = useState(emptyProduct);
-  const [options, setOptions] = useState<ProductOptions | null>(null);
-  const [loadError, setLoadError] = useState("");
-  const [loadingOptions, setLoadingOptions] = useState(true);
   const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState(false);
@@ -41,15 +50,6 @@ export function ProductCreateForm() {
   const ready = options?.types.some((type) => options.categories.some((category) => category.id === type.productCategoryId)) ?? false;
 
   useUnsavedChanges(!created && dirty, !created && busy, setPendingHref);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchProductOptions(controller.signal)
-      .then((data) => { if (!controller.signal.aborted) { setOptions(data); setLoadError(""); } })
-      .catch((error) => { if (!controller.signal.aborted) setLoadError(productErrorMessage(error)); })
-      .finally(() => { if (!controller.signal.aborted) setLoadingOptions(false); });
-    return () => controller.abort();
-  }, [attempt]);
 
   function update(values: Partial<ProductInput>) {
     setDetails((current) => ({
@@ -90,9 +90,9 @@ export function ProductCreateForm() {
           <h1 className="text-2xl font-semibold tracking-tight">Add product</h1>
           <p className="text-sm text-muted-foreground">Create the product, then manage its gallery and documentation.</p>
         </div>
-        <Button type="submit" form="create-product" disabled={!ready || busy || created || loadingOptions || Boolean(loadError)}>{(submitting || loadingOptions) && <LoaderCircle className="size-4 animate-spin" />}{submitting ? "Creating…" : loadingOptions ? "Loading…" : "Create product"}</Button>
+        <Button type="submit" form="create-product" disabled={!ready || busy || created || Boolean(loadError)}>{submitting && <Loader className="size-4" />}{submitting ? "Creating…" : "Create product"}</Button>
       </div>
-      {loadError && <FormError message={loadError} onRetry={() => { setLoadingOptions(true); setAttempt((value) => value + 1); }} retrying={loadingOptions} />}
+      {loadError && <PageLoadError message={loadError} />}
       <form id="create-product" noValidate onSubmit={submit} className="space-y-4">
         {options && !ready && !loadError && <p role="status" className="rounded-lg border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">Set up a category and its product types before creating a product. <Link href="/categories" className="font-medium text-primary underline underline-offset-4">Manage categories</Link></p>}
         {error && <FormError message={error} />}
@@ -102,12 +102,12 @@ export function ProductCreateForm() {
             <CardDescription>Enter product information, inventory, pricing, and tax details.</CardDescription>
           </CardHeader>
           <CardContent>
-            <fieldset disabled={busy || !ready || created || loadingOptions || Boolean(loadError)} className="min-w-0 space-y-6">
+            <fieldset disabled={busy || !ready || created || Boolean(loadError)} className="min-w-0 space-y-6">
               <div className="max-w-md space-y-2">
                 <FormField label="Zoho ID"><Input disabled readOnly value={details.zId} /></FormField>
                 <p className="text-xs text-muted-foreground">Managed by Zoho.</p>
               </div>
-              {loadingOptions && !options ? <FormFieldsSkeleton count={14} /> : <ProductDetailsFields details={details} options={options ?? { categories: [], types: [] }} onChange={update} onLoadingChange={setUploading} />}
+              <ProductDetailsFields details={details} options={options ?? { categories: [], types: [] }} onChange={update} onLoadingChange={setUploading} />
             </fieldset>
           </CardContent>
         </Card>

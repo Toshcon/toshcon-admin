@@ -1,17 +1,5 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import {
-  LayoutDashboard,
-  FolderTree,
-  LogOut,
-  MessageSquare,
-  Package,
-  ShoppingCart,
-  Users,
-} from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -24,7 +12,19 @@ import {
   SidebarMenuItem,
   SidebarRail,
   useSidebar,
-} from "@/components/ui/sidebar";
+} from "@/components/ui";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  LayoutDashboard,
+  FolderTree,
+  LogOut,
+  MessageSquare,
+  Package,
+  ShoppingCart,
+  Users,
+} from "lucide-react";
 
 const navigation = [
   { title: "Dashboard", href: "/", icon: LayoutDashboard },

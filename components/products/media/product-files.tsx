@@ -1,11 +1,9 @@
 "use client";
 
+import { Button, Input, Label } from "@/components/ui";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type PointerEvent } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from "lucide-react";
 import { UploadProgress, StorageImage } from "@/components/uploads/file-upload";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { ProductFile } from "@/types/products";
 import { productFileUrl, uploadErrorMessage, uploadProductFile } from "@/lib/uploads";
 

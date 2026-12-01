@@ -1,24 +1,36 @@
 "use client";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Textarea,
+} from "@/components/ui";
+import { Loader } from "@/components/shared/loader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent, useEffect } from "react";
-import { ArrowLeft, LoaderCircle } from "lucide-react";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { useRef, useState, type FormEvent } from "react";
+import { ArrowLeft } from "lucide-react";
 import { FormError, FormField } from "@/components/shared/form-fields";
 import { BannerUpload } from "@/components/uploads/file-upload";
 import { CategoryTypeDrafts } from "@/components/categories/product-types/category-type-drafts";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { productErrorMessage } from "@/lib/products/api";
-import { createProductCategory, updateProductCategory, fetchProductCategory, fetchProductTypes } from "@/lib/products/classifications";
+import { createProductCategory, updateProductCategory } from "@/lib/products/classifications";
 import { slugify } from "@/lib/products/slugify";
-import type { ProductCategoryInput, ProductCategoryRecord, ProductTypeRecord } from "@/types/product-classifications";
-import { EditorSkeleton } from "@/components/records/loading";
-import { CategoryProductTypes } from "@/components/categories/product-types/category-product-types";
+import type { ProductCategoryInput, ProductCategoryRecord } from "@/types/product-classifications";
 
 const emptyDetails: ProductCategoryInput = { name: "", slug: "", description: null, bannerImage: null, sortOrder: 0, isActive: true };
 const selectClass = "h-8 w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -80,7 +92,7 @@ export function CategoryForm({ initial }: { initial?: ProductCategoryRecord }) {
           <h1 className="text-2xl font-semibold tracking-tight">{initial ? "Edit" : "Add"} category</h1>
           <p className="text-sm text-muted-foreground">{initial ? "Update category details and display settings." : "Create a category to organize your products and product types."}</p>
         </div>
-        <Button type="submit" form="category-form" disabled={busy || completed || Boolean(initial && !dirty)}>{submitting && <LoaderCircle className="size-4 animate-spin" />}{submitting ? "Saving…" : initial ? "Save changes" : "Create category"}</Button>
+        <Button type="submit" form="category-form" disabled={busy || completed || Boolean(initial && !dirty)}>{submitting && <Loader className="size-4" />}{submitting ? "Saving…" : initial ? "Save changes" : "Create category"}</Button>
       </div>
       {error && <FormError message={error} />}
       <form id="category-form" noValidate onSubmit={submit} aria-busy={busy}>
@@ -109,39 +121,4 @@ export function CategoryForm({ initial }: { initial?: ProductCategoryRecord }) {
       </AlertDialog>
     </div>
   );
-}
-
-export function CategoryEditor({ id, initialRecord = null, initialError = "", initialTypes = [], initialTypesError = "" }: {
-  id: string;
-  initialRecord?: ProductCategoryRecord | null;
-  initialError?: string;
-  initialTypes?: ProductTypeRecord[];
-  initialTypesError?: string;
-}) {
-  const [record, setRecord] = useState(initialRecord);
-  const [types, setTypes] = useState(initialTypes);
-  const [typesError, setTypesError] = useState(initialTypesError);
-  const [error, setError] = useState(initialError);
-  const [attempt, setAttempt] = useState(0);
-  const [loading, setLoading] = useState(!initialRecord && !initialError);
-
-  useEffect(() => {
-    if (attempt === 0 && (initialRecord || initialError)) return;
-    const controller = new AbortController();
-    Promise.allSettled([fetchProductCategory(id, controller.signal), fetchProductTypes(controller.signal, id)]).then(([category, types]) => {
-      if (controller.signal.aborted) return;
-      if (category.status === "fulfilled") { setRecord(category.value); setError(""); }
-      else setError(productErrorMessage(category.reason));
-      if (types.status === "fulfilled") { setTypes(types.value); setTypesError(""); }
-      else setTypesError(productErrorMessage(types.reason));
-      setLoading(false);
-    });
-    return () => controller.abort();
-  }, [id, attempt, initialRecord, initialError]);
-
-  if (!record) return <EditorSkeleton kind="category" error={error} retrying={loading && Boolean(error)} onRetry={() => { setLoading(true); setAttempt((value) => value + 1); }} />;
-  return <div className="space-y-8">
-    <CategoryForm initial={record} />
-    <CategoryProductTypes category={record} initialTypes={types} initialError={typesError} />
-  </div>;
 }

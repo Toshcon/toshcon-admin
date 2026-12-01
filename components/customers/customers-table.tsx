@@ -1,7 +1,7 @@
 "use client";
 
+import { Badge } from "@/components/ui";
 import { createColumnHelper } from "@tanstack/react-table";
-import { Badge } from "@/components/ui/badge";
 import { RecordDetails, RecordFields } from "@/components/records/record-details";
 import { RecordsPageHeader, RecordsTable, type RecordFilter } from "@/components/records/records-table";
 import type { RecordTableFeatures } from "@/components/records/table-features";

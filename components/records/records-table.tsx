@@ -1,16 +1,34 @@
 "use client";
 
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  Input,
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui";
+import { Loader } from "@/components/shared/loader";
 import { useMemo, useState } from "react";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, LoaderCircle, RefreshCw } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { RecordSkeletonRow } from "@/components/records/loading";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { recordTableFeatures, type RecordTableFeatures } from "./table-features";
 
 export interface RecordFilter<T> {
@@ -171,7 +189,7 @@ export function RecordsTable<T extends { id: string }>({
                 <div role="alert" className="flex flex-col items-center justify-center gap-3 text-center text-xs text-muted-foreground">
                   <p className="max-w-md">{error}</p>
                   {onRetry && <Button type="button" variant="outline" size="sm" className="text-xs" disabled={loading} onClick={onRetry}>
-                    {loading ? <LoaderCircle className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}{loading ? "Retrying…" : "Try again"}
+                    {loading ? <Loader className="size-3" /> : <RefreshCw className="size-3" />}{loading ? "Retrying…" : "Try again"}
                   </Button>}
                 </div>
               </TableCell>

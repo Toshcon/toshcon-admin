@@ -1,14 +1,7 @@
 "use client";
 
+import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { getServerHealth } from "@/services/server/health";
 import type { HealthResponse } from "@/validations";
 

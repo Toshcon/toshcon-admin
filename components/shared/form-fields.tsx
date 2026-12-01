@@ -1,9 +1,10 @@
 "use client";
 
+import { Label, Button } from "@/components/ui";
+import { Loader } from "@/components/shared/loader";
+import { useRouteRefresh } from "@/hooks/use-route-refresh";
 import { cloneElement, useId, type ReactElement } from "react";
-import { Label } from "@/components/ui/label";
-import { AlertCircle, LoaderCircle, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AlertCircle, RefreshCw } from "lucide-react";
 
 export function FormField({ label, children }: { label: string; children: ReactElement<{ id?: string }> }) {
   const id = useId();
@@ -22,8 +23,13 @@ export function FormError({ message, onRetry, retrying = false }: { message: str
       <AlertCircle className="size-4 shrink-0 text-destructive" aria-hidden="true" />
       <p className="min-w-0 flex-1 text-sm">{message}</p>
       {onRetry && <Button type="button" variant="outline" size="sm" disabled={retrying} onClick={onRetry}>
-        {retrying ? <LoaderCircle className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}{retrying ? "Retrying…" : "Try again"}
+        {retrying ? <Loader className="size-3.5" /> : <RefreshCw className="size-3.5" />}{retrying ? "Retrying…" : "Try again"}
       </Button>}
     </div>
   );
+}
+
+export function PageLoadError({ message }: { message: string }) {
+  const { refreshing, refresh } = useRouteRefresh();
+  return <FormError message={message} onRetry={refresh} retrying={refreshing} />;
 }
