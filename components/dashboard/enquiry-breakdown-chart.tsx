@@ -1,13 +1,8 @@
 "use client";
 
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui";
 import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import type { EnquiryCount } from "@/types/dashboard";
 

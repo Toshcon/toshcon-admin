@@ -28,7 +28,7 @@ import {
   SidebarRail,
   SidebarSeparator,
   useSidebar,
-} from "@/components/ui/sidebar";
+} from "@/components/ui";
 
 const navigationGroups = [
   [

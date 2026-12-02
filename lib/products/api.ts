@@ -1,25 +1,29 @@
 import { APIS } from "@/constants/apis";
 import { requestErrorMessage } from "@/lib/axios/error-message";
 import { serverClient } from "@/lib/axios/clients";
-import type { ProductCreateInput, ProductDetails, ProductDraft, ProductOptions } from "@/types/products";
+import type { ProductCreateInput, ProductDetails, ProductDraft, ProductFile, ProductOptions } from "@/types/products";
 
 export async function createProduct(input: ProductCreateInput) {
-  const { data } = await serverClient.post<ProductDraft>(APIS.server.products, input);
-  return data;
+  const { data } = await serverClient.post<ProductDetails>(APIS.server.products.list, input);
+  return { product: data, images: [], documents: [] } satisfies ProductDraft;
 }
 
 export async function fetchProducts(signal?: AbortSignal) {
-  const { data } = await serverClient.get<ProductDetails[]>(APIS.server.products, { signal });
+  const { data } = await serverClient.get<ProductDetails[]>(APIS.server.products.list, { signal });
   return data;
 }
 
 export async function fetchProduct(id: string, signal?: AbortSignal) {
-  const { data } = await serverClient.get<ProductDraft>(APIS.server.product(id), { signal });
-  return data;
+  const [product, images, documents] = await Promise.all([
+    serverClient.get<ProductDetails>(APIS.server.products.detail(id), { signal }),
+    serverClient.get<ProductFile[]>(APIS.server.products.section(id, "images"), { signal }),
+    serverClient.get<ProductFile[]>(APIS.server.products.section(id, "documents"), { signal }),
+  ]);
+  return { product: product.data, images: images.data, documents: documents.data };
 }
 
 export async function fetchProductOptions(signal?: AbortSignal) {
-  const { data } = await serverClient.get<ProductOptions>(APIS.server.productOptions, { signal });
+  const { data } = await serverClient.get<ProductOptions>(APIS.server.products.options, { signal });
   return data;
 }
 
@@ -33,9 +37,16 @@ export async function saveProductSection(id: string, section: number, draft: Pro
     unitPrice: product.unitPrice, dealerPrice: product.dealerPrice, gstRate: product.gstRate,
     productGroup: product.productGroup, productCode: product.productCode, hsnCode: product.hsnCode,
   } : section === 1 ? draft.images : draft.documents;
-  const name = (["details", "images", "documents"] as const)[section];
-  const { data } = await serverClient.put<ProductDraft>(APIS.server.productSection(id, name), body);
-  return data;
+  if (section === 0) {
+    const { data } = await serverClient.put<ProductDetails>(APIS.server.products.section(id, "details"), body);
+    return { ...draft, product: data };
+  }
+  if (section === 1) {
+    const { data } = await serverClient.put<{ images: ProductFile[]; updatedAt: string }>(APIS.server.products.section(id, "images"), body);
+    return { ...draft, product: { ...product, updatedAt: data.updatedAt }, images: data.images };
+  }
+  const { data } = await serverClient.put<{ documents: ProductFile[]; updatedAt: string }>(APIS.server.products.section(id, "documents"), body);
+  return { ...draft, product: { ...product, updatedAt: data.updatedAt }, documents: data.documents };
 }
 
 export function productErrorMessage(error: unknown) {

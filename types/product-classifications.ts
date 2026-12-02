@@ -13,9 +13,7 @@ export interface ProductCategoryRecord extends ProductCategoryInput {
   updatedAt: string;
 }
 
-export interface ProductCategoryCreateInput extends ProductCategoryInput {
-  types?: ProductCategoryInput[];
-}
+export type ProductCategoryCreateInput = ProductCategoryInput;
 
 export interface ProductTypeInput extends ProductCategoryInput {
   productCategoryId: string;

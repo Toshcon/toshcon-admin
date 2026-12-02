@@ -1,9 +1,8 @@
 "use client";
 
+import { Badge, Button } from "@/components/ui";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { ProductCategoryInput } from "@/types/product-classifications";
 import { ProductTypeDialog } from "@/components/categories/product-types/product-type-dialog";
 

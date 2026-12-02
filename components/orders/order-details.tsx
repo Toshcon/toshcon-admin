@@ -1,7 +1,7 @@
 "use client";
 
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui";
 import { RecordDetails, RecordFields } from "@/components/records/record-details";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { customerTypeLabels, formatPrice, formatRecordDate } from "@/lib/records/format";
 import { formatOrderAddress, orderPaymentMethodLabels, orderPaymentStatusLabels, orderReference, orderStatusLabels } from "@/lib/records/order-format";
 import type { OrderRecord } from "@/types/orders";

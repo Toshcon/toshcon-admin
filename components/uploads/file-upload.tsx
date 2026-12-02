@@ -1,11 +1,11 @@
 "use client";
 
+import { Button, Input, Label } from "@/components/ui";
+import { Loader } from "@/components/shared/loader";
+import Image from "next/image";
 import { useId, useRef, useState, useCallback } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { productFileUrl, uploadErrorMessage, uploadProductFile } from "@/lib/uploads";
-import { ImageOff, LoaderCircle } from "lucide-react";
+import { ImageOff } from "lucide-react";
 
 export function BannerUpload({ value, onChange, onLoadingChange }: {
   value: string | null;
@@ -22,8 +22,8 @@ export function BannerUpload({ value, onChange, onLoadingChange }: {
   async function upload(file: File) {
     if (uploading.current) return;
     setError("");
-    if (!/\.(png|jpe?g|webp|gif|avif)$/i.test(file.name) || file.size === 0 || file.size > 10 * 1024 * 1024) {
-      setError("Choose a PNG, JPG, WebP, GIF, or AVIF image up to 10 MB.");
+    if (!/\.(png|jpe?g|webp|gif|avif)$/i.test(file.name) || file.size === 0 || file.size > 2 * 1024 * 1024) {
+      setError("Choose a PNG, JPG, WebP, GIF, or AVIF image up to 2 MB.");
       return;
     }
     uploading.current = true;
@@ -51,7 +51,7 @@ export function BannerUpload({ value, onChange, onLoadingChange }: {
         if (file) void upload(file);
         event.target.value = "";
       }} />
-      <p className="text-xs text-muted-foreground">PNG, JPG, WebP, GIF, AVIF · Up to 10 MB</p>
+      <p className="text-xs text-muted-foreground">PNG, JPG, WebP, GIF, AVIF · Up to 2 MB</p>
       {value && <div className="flex items-center gap-3">
         <StorageImage src={productFileUrl(value)} alt="Product banner" className="size-16 rounded border" />
         <Button type="button" size="sm" variant="outline" disabled={loading} onClick={() => onChange(null)}>Remove</Button>
@@ -68,11 +68,9 @@ function ImagePreview({ src, alt, className }: { src: string; alt: string; class
     if (node?.complete) setStatus(node.naturalWidth > 0 ? "loaded" : "error");
   }, []);
   return <div className={`relative overflow-hidden ${className}`}>
-    {/* Storage preview */}
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img ref={imageRef} src={src} alt={alt} draggable={false} onLoad={() => setStatus("loaded")} onError={() => setStatus("error")} className={`size-full object-contain transition-opacity ${status === "loaded" ? "opacity-100" : "opacity-0"}`} />
+    <Image fill unoptimized sizes="(max-width: 640px) 50vw, 320px" ref={imageRef} src={src} alt={alt} draggable={false} onLoad={() => setStatus("loaded")} onError={() => setStatus("error")} className={`size-full object-contain transition-opacity ${status === "loaded" ? "opacity-100" : "opacity-0"}`} />
     {status !== "loaded" && <div className="absolute inset-0 flex items-center justify-center bg-muted/40" role="status" aria-label={status === "loading" ? `Loading ${alt}` : `${alt} could not be loaded`}>
-      {status === "loading" ? <LoaderCircle className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none" /> : <ImageOff className="size-4 text-muted-foreground" />}
+      {status === "loading" ? <Loader className="size-4 text-muted-foreground" /> : <ImageOff className="size-4 text-muted-foreground" />}
     </div>}
   </div>;
 }
@@ -86,7 +84,7 @@ export function UploadProgress({ fileName, progress, current = 1, total = 1 }: {
   const finishing = value >= 100;
   return (
     <div role="status" className="flex items-center gap-3 rounded-lg border bg-muted/20 px-3 py-3">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-background"><LoaderCircle className="size-5 animate-spin text-primary motion-reduce:animate-none" /></div>
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-background"><Loader className="size-5 text-primary" /></div>
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-center justify-between gap-3"><p className="truncate text-sm font-medium">{fileName}</p><span className="shrink-0 text-xs tabular-nums text-muted-foreground">{finishing ? "Finishing…" : `${value}%`}</span></div>
         <div role="progressbar" aria-label={`Uploading ${fileName}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${value}%` }} /></div>

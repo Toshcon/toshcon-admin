@@ -1,11 +1,9 @@
 "use client";
 
+import { Button, Input, Label } from "@/components/ui";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type PointerEvent } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from "lucide-react";
 import { UploadProgress, StorageImage } from "@/components/uploads/file-upload";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { ProductFile } from "@/types/products";
 import { productFileUrl, uploadErrorMessage, uploadProductFile } from "@/lib/uploads";
 
@@ -94,8 +92,8 @@ export function ProductFiles({ kind, files, onChange, onLoadingChange }: {
       return;
     }
     const allowed = images ? /\.(png|jpe?g|webp|gif|avif)$/i : /\.(pdf|docx?|xlsx?|txt|csv)$/i;
-    if (selected.some((file) => !allowed.test(file.name) || file.size === 0 || file.size > 10 * 1024 * 1024)) {
-      setError(`Choose ${images ? "PNG, JPG, WebP, GIF, or AVIF images" : "PDF, Word, Excel, text, or CSV documents"} up to 10 MB each.`);
+    if (selected.some((file) => !allowed.test(file.name) || file.size === 0 || file.size > 2 * 1024 * 1024)) {
+      setError(`Choose ${images ? "PNG, JPG, WebP, GIF, or AVIF images" : "PDF, Word, Excel, text, or CSV documents"} up to 2 MB each.`);
       return;
     }
     uploading.current = true;
@@ -136,7 +134,7 @@ export function ProductFiles({ kind, files, onChange, onLoadingChange }: {
             event.target.value = "";
           }}
         />
-        <p className="text-xs text-muted-foreground">{images ? "PNG, JPG, WebP, GIF, AVIF" : "PDF, Word, Excel, text, CSV"} · Up to 10 MB per file</p>
+        <p className="text-xs text-muted-foreground">{images ? "PNG, JPG, WebP, GIF, AVIF" : "PDF, Word, Excel, text, CSV"} · Up to 2 MB per file</p>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <p role="status" className="sr-only">{announcement}</p>

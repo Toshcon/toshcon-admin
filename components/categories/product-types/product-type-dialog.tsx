@@ -1,13 +1,27 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Textarea,
+} from "@/components/ui";
+import { Loader } from "@/components/shared/loader";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { createProductType, updateProductType } from "@/lib/products/classifications";
 import { productErrorMessage } from "@/lib/products/api";
 import { slugify } from "@/lib/products/slugify";
@@ -74,6 +88,10 @@ export function ProductTypeDialog(props: ProductTypeDialogProps) {
       setError("A product type in this category already uses this slug.");
       return;
     }
+    if (details.name.trim().length < 3) {
+      setError("Product type name must have at least 3 characters.");
+      return;
+    }
     submitLock.current = true;
     setSaving(true);
     setError("");
@@ -105,7 +123,7 @@ export function ProductTypeDialog(props: ProductTypeDialogProps) {
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <fieldset disabled={busy} className="min-w-0 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
-                <FormField label="Name"><Input required maxLength={250} pattern=".*\S.*" value={details.name} onChange={(event) => update("name", event.target.value)} /></FormField>
+                <FormField label="Name"><Input required minLength={3} maxLength={250} pattern=".*\S.*" value={details.name} onChange={(event) => update("name", event.target.value)} /></FormField>
                 <FormField label="Slug"><Input required maxLength={250} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Use lowercase letters, numbers, and single hyphens." value={details.slug} onChange={(event) => update("slug", event.target.value)} /></FormField>
                 <FormField label="Status"><select className={selectClass} value={String(details.isActive)} onChange={(event) => update("isActive", event.target.value === "true")}><option value="true">Active</option><option value="false">Inactive</option></select></FormField>
                 <FormField label="Display order"><Input type="number" required min="0" max={2147483647} step="1" value={Number.isNaN(details.sortOrder) ? "" : details.sortOrder} onChange={(event) => update("sortOrder", event.target.valueAsNumber)} /></FormField>
@@ -116,7 +134,7 @@ export function ProductTypeDialog(props: ProductTypeDialogProps) {
           </form>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button>
-            <Button type="submit" form="product-type-popup" disabled={busy || Boolean(record && !dirty)}>{busy && <LoaderCircle className="size-4 animate-spin" />}{uploading ? "Uploading…" : saving ? "Saving…" : record ? "Save changes" : props.mode === "draft" ? "Add product type" : "Create product type"}</Button>
+            <Button type="submit" form="product-type-popup" disabled={busy || Boolean(record && !dirty)}>{busy && <Loader className="size-4" />}{uploading ? "Uploading…" : saving ? "Saving…" : record ? "Save changes" : props.mode === "draft" ? "Add product type" : "Create product type"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,5 +1,4 @@
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Input, Textarea } from "@/components/ui";
 import type { ProductInput, ProductOptions } from "@/types/products";
 import { BannerUpload } from "@/components/uploads/file-upload";
 import { FormField } from "@/components/shared/form-fields";

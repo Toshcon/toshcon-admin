@@ -3,14 +3,20 @@ export const APIS = {
     health: "/health",
     users: "/api/v1/users",
     organisations: "/api/v1/organisations",
-    products: "/api/v1/products",
-    product: (id: string) => `/api/v1/products/${id}`,
-    productOptions: "/api/v1/products/options",
-    productSection: (id: string, section: "details" | "images" | "documents") => `/api/v1/products/${id}/${section}`,
-    productCategories: "/api/v1/product-categories",
-    productCategory: (id: string) => `/api/v1/product-categories/${id}`,
-    productTypes: "/api/v1/product-types",
-    productType: (id: string) => `/api/v1/product-types/${id}`,
+    products: {
+      list: "/api/v1/products",
+      detail: (id: string) => `/api/v1/products/${id}`,
+      options: "/api/v1/products/options",
+      section: (id: string, section: "details" | "images" | "documents") => `/api/v1/products/${id}/${section}`,
+    },
+    productCategories: {
+      list: "/api/v1/product-categories",
+      detail: (id: string) => `/api/v1/product-categories/${id}`,
+    },
+    productTypes: {
+      list: "/api/v1/product-types",
+      detail: (id: string) => `/api/v1/product-types/${id}`,
+    },
     uploads: {
       images: "/api/v1/uploads/images",
       documents: "/api/v1/uploads/documents",
