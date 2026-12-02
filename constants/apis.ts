@@ -1,6 +1,8 @@
 export const APIS = {
   server: {
     health: "/health",
+    users: "/api/v1/users",
+    organisations: "/api/v1/organisations",
     products: "/api/v1/products",
     product: (id: string) => `/api/v1/products/${id}`,
     productOptions: "/api/v1/products/options",
