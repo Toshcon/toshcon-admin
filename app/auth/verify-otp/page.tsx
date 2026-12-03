@@ -1,7 +1,10 @@
 "use client";
 
+import { Button } from "@/components/ui";
+import Image from "next/image";
+import authSideImage from "@/public/auth-side-img.png";
+import logo from "@/public/Toshcon.png";
 import { useState, useRef, useEffect } from "react";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
 export default function VerifyOtpPage() {
@@ -71,9 +74,9 @@ export default function VerifyOtpPage() {
     <div className="min-h-screen grid grid-cols-1 md:grid-cols-12 bg-white">
       {/* Left Branding Side */}
       <div className="relative hidden md:flex md:col-span-7 w-full bg-linear-to-tr from-[#003154] to-[#005289] overflow-hidden isolate flex-col justify-center px-6 sm:px-8 md:px-12 lg:px-16 py-12">
-        <img
+        <Image
           className="z-0 absolute inset-0 w-full h-full max-w-full max-h-full object-cover object-bottom opacity-60 pointer-events-none select-none"
-          src="/auth-side-img.png"
+          src={authSideImage} sizes="(min-width: 768px) 58vw, 100vw"
           alt=""
         />
         <div className="relative z-10 max-w-md w-full mx-auto flex flex-col space-y-6 text-white">
@@ -94,8 +97,8 @@ export default function VerifyOtpPage() {
       <div className="col-span-12 md:col-span-5 w-full flex flex-col justify-center px-6 sm:px-8 md:px-12 lg:px-16 py-12 bg-white">
         <div className="max-w-md w-full mx-auto flex flex-col">
           <div className="mb-10">
-            <img
-              src="/Toshcon.png"
+            <Image
+              src={logo} sizes="200px"
               className="h-10 md:h-12 w-auto object-contain"
               alt="Toshcon"
             />

@@ -1,15 +1,34 @@
 "use client";
 
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  Input,
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui";
+import { Loader } from "@/components/shared/loader";
 import { useMemo, useState } from "react";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { RecordSkeletonRow } from "@/components/records/loading";
 import { recordTableFeatures, type RecordTableFeatures } from "./table-features";
 
 export interface RecordFilter<T> {
@@ -41,6 +60,9 @@ export function RecordsTable<T extends { id: string }>({
   searchPlaceholder,
   searchText,
   filters,
+  loading = false,
+  error = "",
+  onRetry,
 }: {
   data: T[];
   columns: ColumnDef<RecordTableFeatures, T>[];
@@ -48,6 +70,9 @@ export function RecordsTable<T extends { id: string }>({
   searchPlaceholder: string;
   searchText: (record: T) => string;
   filters: RecordFilter<T>[];
+  loading?: boolean;
+  error?: string;
+  onRetry?: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>({});
@@ -64,6 +89,8 @@ export function RecordsTable<T extends { id: string }>({
     });
   }, [data, query, selectedFilters, filters, searchText]);
 
+  const pageIndex = Math.min(pagination.pageIndex, Math.max(0, Math.ceil(filteredData.length / pagination.pageSize) - 1));
+
   const table = useTable({
     features: recordTableFeatures,
     data: filteredData,
@@ -71,12 +98,15 @@ export function RecordsTable<T extends { id: string }>({
     getRowId: (record) => record.id,
     defaultColumn: { sortFn: "alphanumeric" },
     autoResetPageIndex: false,
-    state: { sorting, pagination },
+    state: { sorting, pagination: { ...pagination, pageIndex } },
     onSortingChange: (updater) => {
       setSorting(updater);
       setPagination((current) => ({ ...current, pageIndex: 0 }));
     },
-    onPaginationChange: setPagination,
+    onPaginationChange: (updater) => setPagination((current) => {
+      const effective = { ...current, pageIndex };
+      return typeof updater === "function" ? updater(effective) : updater;
+    }),
   });
 
   const rows = table.getRowModel().rows;
@@ -89,11 +119,12 @@ export function RecordsTable<T extends { id: string }>({
   }
 
   return (
-    <Card className="min-w-0">
+    <Card className="min-w-0" aria-busy={loading}>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
           <Input
             type="search"
+            disabled={loading}
             aria-label={`Search ${entityName}`}
             placeholder={searchPlaceholder}
             value={query}
@@ -108,6 +139,7 @@ export function RecordsTable<T extends { id: string }>({
             return (
               <Select
                 key={filter.id}
+                disabled={loading}
                 items={items}
                 value={selectedFilters[filter.id] ?? "all"}
                 onValueChange={(value) => {
@@ -151,31 +183,41 @@ export function RecordsTable<T extends { id: string }>({
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
-            {rows.length ? rows.map((row) => (
+          <TableBody className={loading && !error ? "animate-pulse motion-reduce:animate-none" : undefined}>
+            {error && <TableRow>
+              <TableCell colSpan={columns.length} className={data.length ? "px-4 py-3" : "h-24 px-4 py-4"}>
+                <div role="alert" className="flex flex-col items-center justify-center gap-3 text-center text-xs text-muted-foreground">
+                  <p className="max-w-md">{error}</p>
+                  {onRetry && <Button type="button" variant="outline" size="sm" className="text-xs" disabled={loading} onClick={onRetry}>
+                    {loading ? <Loader className="size-3" /> : <RefreshCw className="size-3" />}{loading ? "Retrying…" : "Try again"}
+                  </Button>}
+                </div>
+              </TableCell>
+            </TableRow>}
+            {loading && !error ? Array.from({ length: 6 }, (_, index) => <RecordSkeletonRow key={`loading-${index}`} columns={table.getAllLeafColumns().map((column) => column.id)} index={index} product={entityName === "products"} />) : rows.length ? rows.map((row) => (
               <TableRow key={row.id}>
                 {row.getAllCells().map((cell) => (
                   <TableCell key={cell.id} className="px-4 py-3"><table.FlexRender cell={cell} /></TableCell>
                 ))}
               </TableRow>
-            )) : (
+            )) : !error ? (
               <TableRow>
                 <TableCell colSpan={columns.length} className="h-32 text-center">
-                  <p>No {entityName} found.</p>
+                  <p className="text-muted-foreground">No {entityName} found.</p>
                 </TableCell>
               </TableRow>
-            )}
+            ) : null}
           </TableBody>
         </Table>
       </CardContent>
       <CardFooter className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground" role="status">
-          Showing {filteredData.length ? pagination.pageIndex * pagination.pageSize + 1 : 0}–{Math.min((pagination.pageIndex + 1) * pagination.pageSize, filteredData.length)} of {filteredData.length} {entityName}
+          {loading ? `Loading ${entityName}…` : error && !data.length ? "No records loaded" : <>Showing {filteredData.length ? pageIndex * pagination.pageSize + 1 : 0}–{Math.min((pageIndex + 1) * pagination.pageSize, filteredData.length)} of {filteredData.length} {entityName}</>}
         </p>
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">Rows per page</span>
-            <Select items={pageSizes} value={pagination.pageSize} onValueChange={(value) => {
+            <Select disabled={loading} items={pageSizes} value={pagination.pageSize} onValueChange={(value) => {
               if (typeof value === "number") setPagination({ pageIndex: 0, pageSize: value });
             }}>
               <SelectTrigger aria-label="Rows per page" className="w-20"><SelectValue /></SelectTrigger>
@@ -184,9 +226,9 @@ export function RecordsTable<T extends { id: string }>({
           </div>
           <Pagination className="mx-0 w-auto" aria-label={`${entityName} pagination`}>
             <PaginationContent>
-              <PaginationItem><Button variant="outline" size="sm" aria-label="Previous page" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}><ChevronLeft /></Button></PaginationItem>
-              <PaginationItem><span className="px-2 text-sm">Page {pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}</span></PaginationItem>
-              <PaginationItem><Button variant="outline" size="sm" aria-label="Next page" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}><ChevronRight /></Button></PaginationItem>
+              <PaginationItem><Button variant="outline" size="sm" aria-label="Previous page" disabled={loading || !table.getCanPreviousPage()} onClick={() => table.previousPage()}><ChevronLeft /></Button></PaginationItem>
+              <PaginationItem><span className="px-2 text-sm">Page {pageIndex + 1} of {Math.max(table.getPageCount(), 1)}</span></PaginationItem>
+              <PaginationItem><Button variant="outline" size="sm" aria-label="Next page" disabled={loading || !table.getCanNextPage()} onClick={() => table.nextPage()}><ChevronRight /></Button></PaginationItem>
             </PaginationContent>
           </Pagination>
         </div>

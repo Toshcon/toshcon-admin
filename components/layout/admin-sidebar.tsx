@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Building2,
   LayoutDashboard,
+  FolderTree,
   LogOut,
   MessageSquare,
   Package,
@@ -27,12 +28,13 @@ import {
   SidebarRail,
   SidebarSeparator,
   useSidebar,
-} from "@/components/ui/sidebar";
+} from "@/components/ui";
 
 const navigationGroups = [
   [
     { title: "Dashboard", href: "/", icon: LayoutDashboard },
     { title: "Products", href: "/products", icon: Package },
+    { title: "Categories", href: "/categories", icon: FolderTree },
   ],
   [
     { title: "User", href: "/user", icon: Users },

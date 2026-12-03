@@ -1,10 +1,10 @@
 "use client";
 
+import { Badge } from "@/components/ui";
 import { createColumnHelper } from "@tanstack/react-table";
 import { OrderDetails } from "@/components/orders/order-details";
 import { RecordsPageHeader, RecordsTable, type RecordFilter } from "@/components/records/records-table";
 import type { RecordTableFeatures } from "@/components/records/table-features";
-import { Badge } from "@/components/ui/badge";
 import { customerTypeLabels, formatPrice, formatRecordDate } from "@/lib/records/format";
 import { mockOrders } from "@/lib/records/mock-orders";
 import { orderPaymentMethodLabels, orderPaymentStatusLabels, orderReference, orderStatusLabels } from "@/lib/records/order-format";

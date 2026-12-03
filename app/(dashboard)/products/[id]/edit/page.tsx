@@ -1,35 +1,23 @@
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { notFound } from "next/navigation";
+import { EditorSkeleton } from "@/components/records/loading";
 import { ProductEditor } from "@/components/products/product-editor";
-import { mockProducts } from "@/lib/records/mock-data";
+import { PageLoadError } from "@/components/shared/form-fields";
+import { fetchProduct, fetchProductOptions, productErrorMessage } from "@/lib/products/api";
+import type { ProductOptions } from "@/types/products";
 
-export function generateStaticParams() {
-  return mockProducts.map((product) => ({ id: product.id }));
+export default function ProductEditPage({ params }: { params: Promise<{ id: string }> }) {
+  return <Suspense fallback={<EditorSkeleton kind="product" />}><ProductEditContent params={params} /></Suspense>;
 }
 
-export default function ProductEditPage({ params }: {
-  params: Promise<{ id: string }>;
-}) {
-  return (
-    <Suspense fallback={
-      <div role="status" className="space-y-4">
-        <p className="text-sm text-muted-foreground">Loading product…</p>
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-80 w-full" />
-      </div>
-    }>
-      <ProductEditContent params={params} />
-    </Suspense>
-  );
-}
-
-async function ProductEditContent({ params }: {
-  params: Promise<{ id: string }>;
-}) {
+async function ProductEditContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const product = mockProducts.find((item) => item.id === id);
-  if (!product) notFound();
+  const [product, options] = await Promise.allSettled([fetchProduct(id), fetchProductOptions()]);
+  if (product.status === "rejected") return <PageLoadError message={productErrorMessage(product.reason)} />;
 
-  return <ProductEditor key={id} product={product} />;
+  const draft = product.value;
+  const fallbackOptions: ProductOptions = {
+    categories: [{ id: draft.product.productCategoryId, name: draft.product.categoryName }],
+    types: [{ id: draft.product.productTypeId, name: draft.product.productTypeName, productCategoryId: draft.product.productCategoryId }],
+  };
+  return <ProductEditor key={id} initial={draft} options={options.status === "fulfilled" ? options.value : fallbackOptions} loadError={options.status === "rejected" ? "Product details are available, but category choices couldn’t be loaded. Please try again." : ""} />;
 }

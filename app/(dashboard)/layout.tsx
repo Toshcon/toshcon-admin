@@ -1,10 +1,7 @@
+import { Separator, SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui";
 import { AdminSidebar } from "@/components/layout/admin-sidebar";
-import { Separator } from "@/components/ui/separator";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarFallback } from "@/components/layout/sidebar-fallback";
+import { Suspense } from "react";
 
 export default function DashboardLayout({
   children,
@@ -13,7 +10,9 @@ export default function DashboardLayout({
 }) {
   return (
     <SidebarProvider>
-      <AdminSidebar />
+      <Suspense fallback={<SidebarFallback />}>
+        <AdminSidebar />
+      </Suspense>
       <SidebarInset className="min-w-0">
         <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4">
           <SidebarTrigger />
