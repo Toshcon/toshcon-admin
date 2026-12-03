@@ -17,6 +17,10 @@ export const organisationSchema = z.object({
   pincode: z.string().nullable(),
   country: z.string().nullable(),
   isVerified: z.boolean(),
+  approvalStatus: z.enum(["pending", "approved", "rejected"]),
+  rejectionReason: z.string().nullable(),
+  reviewedAt: z.iso.datetime({ offset: true }).nullable(),
+  notificationSentAt: z.iso.datetime({ offset: true }).nullable(),
   isActive: z.boolean(),
   ...timestamps,
 });
@@ -41,6 +45,13 @@ export const userSchema = z.object({
 
 export const usersResponseSchema = z.object({ data: z.array(userSchema) });
 export const organisationsResponseSchema = z.object({ data: z.array(organisationSchema) });
+
+export const organisationReviewSchema = z.object({ data: z.object({
+  organisation: organisationSchema,
+  certificates: z.array(z.object({ id: z.uuid(), name: z.string(), userId: z.uuid(), uploadedBy: z.string(),
+    isVerified: z.boolean(), createdAt: z.iso.datetime({ offset: true }), verifiedAt: z.iso.datetime({ offset: true }).nullable() })),
+}) });
+export type OrganisationReview = z.infer<typeof organisationReviewSchema>["data"];
 
 export type UserRecord = z.infer<typeof userSchema>;
 export type OrganisationRecord = z.infer<typeof organisationSchema>;

@@ -88,6 +88,35 @@ database schema changes, seeds, or migrations are included.
 
 ## Users, organisations, and verification
 
+### Admin authentication and API access
+
+Sign in at `/auth/login` using an existing, email-verified Cognito account.
+The server validates token signature, expiry, pool and client, then reads the
+verified email from Cognito. Only emails in the server's comma-separated
+`ADMIN_EMAILS` setting can access admin. An organisation's `admin` membership
+role does not grant platform admin access.
+
+Set `AUTH_SECRET` to at least 32 random characters in the admin environment.
+Admin sessions use encrypted HttpOnly cookies and expire with the Cognito
+access token (at most one hour). MFA and required-password challenges use the
+same sign-in form. The dashboard layout requires a valid admin session before
+showing protected pages.
+
+Browser requests use `adminClient` and `APIS.admin` through `/api/admin/*`.
+This server-side proxy reads the session cookie and adds the Cognito bearer
+token when contacting Express. Backend `serverClient` is server-only. Tokens
+are not sent to browser JavaScript or stored in local storage. The proxy
+forwards only explicitly allowed routes and methods, preserves category filters,
+and requires the same origin for writes. File previews/downloads redirect to
+signed S3 URLs after the API checks admin access; uploads continue directly to S3.
+
+Express applies Cognito authentication and the email allowlist middleware to
+users, organisations, products, categories, product types, product file reads,
+image/document upload signing, and `/api/v1/admin/health`. Anonymous calls return
+401; valid non-admin callers return 403. Dealer GST signing and certificate
+submission retain their own authenticated dealer/ownership checks. `/health`
+remains a separate operational probe; the admin panel uses the protected probe.
+
 User (`/user`), User request (`/user/requests`), and Organisation
 (`/organisations`) have separate sidebar links in the same group. These pages fetch real records through the shared Axios client,
 API constants, response validation, and `services/server/users.ts`.
@@ -105,8 +134,14 @@ counts. Loading, errors with Retry, refresh, and empty datasets are supported.
 
 `/user/requests` lists users with `isAccountVerified = false`. The current schema
 does not record request submission dates, messages, or approval/rejection history;
-these are not fabricated. Verification actions are not implemented.
-The product, enquiry, and order demos continue to use sample data.
+these are not fabricated. User details allow approval or return to pending.
+Organisation details include the dealer GST certificate review and approval.
+Reviewers can reject requests with a required reason, return them to pending, or
+approve them. Rejected requests have their own table status/filter. The reason is
+visible on the organisation dashboard and in rejection mail. SES delivery failure
+is shown separately from the saved decision, with a retry control in the review.
+New GST submissions reset organisation approval to pending. The enquiry and
+order demos continue to use sample data.
 
 ## Orders table
 
@@ -143,8 +178,10 @@ integration is implemented yet.
 
 ## Adding requests
 
-Add endpoint keys under `APIS.server` or `APIS.zoho` in `constants/apis.ts`, then
-use the matching `serverClient` or `zohoClient` in a feature service. Keep request
+Add admin endpoint keys under `APIS.admin` in `constants/apis.ts`, add their
+supported method/path to the session proxy allowlist, and use `adminClient` in a
+feature service. All backend admin routes must apply both Cognito authentication
+and the admin email allowlist. Keep request
 logic out of UI components and Zod schemas in `validations/`, exported through
 `validations/index.ts`. The health service demonstrates response validation.
 

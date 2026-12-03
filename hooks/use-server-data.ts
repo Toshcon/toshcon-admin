@@ -12,6 +12,12 @@ export function useServerData<T>(load: (signal?: AbortSignal) => Promise<T>) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    const reload = () => { setState({ status: "loading" }); setAttempt((current) => current + 1); };
+    window.addEventListener("directory-updated", reload);
+    return () => window.removeEventListener("directory-updated", reload);
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
     void load(controller.signal).then(
       (data) => { if (!controller.signal.aborted) setState({ status: "success", data }); },

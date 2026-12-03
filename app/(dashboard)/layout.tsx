@@ -2,6 +2,12 @@ import { Separator, SidebarInset, SidebarProvider, SidebarTrigger } from "@/comp
 import { AdminSidebar } from "@/components/layout/admin-sidebar";
 import { SidebarFallback } from "@/components/layout/sidebar-fallback";
 import { Suspense } from "react";
+import { requireAdminSession } from "@/lib/auth/session";
+
+async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
+  await requireAdminSession();
+  return children;
+}
 
 export default function DashboardLayout({
   children,
@@ -9,7 +15,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <SidebarProvider>
+    <Suspense fallback={<p className="p-6">Loading admin…</p>}><ProtectedDashboard><SidebarProvider>
       <Suspense fallback={<SidebarFallback />}>
         <AdminSidebar />
       </Suspense>
@@ -24,6 +30,6 @@ export default function DashboardLayout({
         </header>
         <div className="flex flex-1 flex-col p-4 md:p-6">{children}</div>
       </SidebarInset>
-    </SidebarProvider>
+    </SidebarProvider></ProtectedDashboard></Suspense>
   );
 }

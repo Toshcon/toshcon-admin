@@ -12,16 +12,17 @@ import {
 } from "@/components/ui";
 import { useRef, type ReactNode } from "react";
 
-export function RecordDetails({ title, description, triggerLabel, children }: {
+export function RecordDetails({ title, description, triggerLabel, children, onOpenChange }: {
   title: string;
   description: string;
   triggerLabel: string;
   children: ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   return (
-    <Dialog>
+    <Dialog onOpenChange={onOpenChange}>
       <DialogTrigger render={<Button variant="outline" size="sm" aria-label={triggerLabel} />}>View</DialogTrigger>
       <DialogContent initialFocus={titleRef} className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>

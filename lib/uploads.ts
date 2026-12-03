@@ -1,7 +1,7 @@
 import axios from "axios";
 import { APIS } from "@/constants/apis";
 import { requestErrorMessage } from "@/lib/axios/error-message";
-import { serverClient } from "@/lib/axios/clients";
+import { adminClient } from "@/lib/axios/admin-client";
 
 export interface UploadedFile {
   key: string;
@@ -16,12 +16,18 @@ interface UploadLink extends UploadedFile {
   expiresIn: number;
 }
 
+export function uploadFileLimit(file: File, kind: "images" | "documents") {
+  return (kind === "documents" && /\.pdf$/i.test(file.name) ? 5 : 2) * 1024 * 1024;
+}
+
 export async function uploadProductFile(file: File, kind: "images" | "documents", onProgress?: (percent: number) => void) {
-  if (!file.size || file.size > 2 * 1024 * 1024) {
-    throw new Error("Choose a non-empty file up to 2 MB.");
+  const limit = uploadFileLimit(file, kind);
+  if (!file.size || file.size > limit) {
+    throw new Error(`Choose a non-empty file up to ${limit / (1024 * 1024)} MB.`);
   }
   onProgress?.(0);
-  const { data } = await serverClient.post<UploadLink>(APIS.server.uploads[kind], {
+  const { data } = await adminClient.post<UploadLink>(APIS.admin.uploads.create, {
+    kind,
     name: file.name,
     mimeType: file.type,
     size: file.size,
@@ -43,7 +49,7 @@ export async function uploadProductFile(file: File, kind: "images" | "documents"
 }
 
 export function productFileUrl(key: string) {
-  return serverClient.getUri({ url: APIS.server.uploads.file, params: { key } });
+  return adminClient.getUri({ url: APIS.admin.uploads.file, params: { key } });
 }
 
 export function uploadErrorMessage(error: unknown) {
