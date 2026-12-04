@@ -1,8 +1,8 @@
+import { adminClient } from "@/lib/axios/admin-client";
 import { APIS } from "@/constants/apis";
-import { serverClient } from "@/lib/axios/clients";
 import { organisationsResponseSchema } from "@/validations";
 
 export async function getOrganisations(signal?: AbortSignal) {
-  const { data } = await serverClient.get<unknown>(APIS.server.organisations, { signal });
+  const { data } = await adminClient.get<unknown>(APIS.admin.organisations, { signal });
   return organisationsResponseSchema.parse(data).data;
 }

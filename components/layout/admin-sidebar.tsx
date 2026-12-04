@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -33,6 +33,8 @@ import {
 const navigationGroups = [
   [
     { title: "Dashboard", href: "/", icon: LayoutDashboard },
+  ],
+  [
     { title: "Products", href: "/products", icon: Package },
     { title: "Categories", href: "/categories", icon: FolderTree },
   ],
@@ -50,6 +52,11 @@ const navigationGroups = [
 export function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  useEffect(() => {
+    const signIn = () => router.replace("/auth/login");
+    window.addEventListener("admin-session-expired", signIn);
+    return () => window.removeEventListener("admin-session-expired", signIn);
+  }, [router]);
   const { setOpenMobile } = useSidebar();
   const activeHref = navigationGroups.flat()
     .filter((item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`)))
@@ -116,10 +123,12 @@ export function AdminSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               className="bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive active:bg-destructive/20 active:text-destructive focus-visible:ring-destructive/40"
-              onClick={() => {
+              onClick={async () => {
                 setOpenMobile(false);
-                // Add session revocation when authentication is implemented.
+                const response = await fetch("/api/admin/session", { method: "DELETE" });
+                if (!response.ok) return;
                 router.replace("/auth/login");
+                router.refresh();
               }}
             >
               <LogOut />

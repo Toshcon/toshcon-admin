@@ -1,29 +1,29 @@
 import { APIS } from "@/constants/apis";
 import { requestErrorMessage } from "@/lib/axios/error-message";
-import { serverClient } from "@/lib/axios/clients";
+import { adminClient } from "@/lib/axios/admin-client";
 import type { ProductCreateInput, ProductDetails, ProductDraft, ProductFile, ProductOptions } from "@/types/products";
 
 export async function createProduct(input: ProductCreateInput) {
-  const { data } = await serverClient.post<ProductDetails>(APIS.server.products.list, input);
+  const { data } = await adminClient.post<ProductDetails>(APIS.admin.products.list, input);
   return { product: data, images: [], documents: [] } satisfies ProductDraft;
 }
 
 export async function fetchProducts(signal?: AbortSignal) {
-  const { data } = await serverClient.get<ProductDetails[]>(APIS.server.products.list, { signal });
+  const { data } = await adminClient.get<ProductDetails[]>(APIS.admin.products.list, { signal });
   return data;
 }
 
 export async function fetchProduct(id: string, signal?: AbortSignal) {
   const [product, images, documents] = await Promise.all([
-    serverClient.get<ProductDetails>(APIS.server.products.detail(id), { signal }),
-    serverClient.get<ProductFile[]>(APIS.server.products.section(id, "images"), { signal }),
-    serverClient.get<ProductFile[]>(APIS.server.products.section(id, "documents"), { signal }),
+    adminClient.get<ProductDetails>(APIS.admin.products.detail(id), { signal }),
+    adminClient.get<ProductFile[]>(APIS.admin.products.section(id, "images"), { signal }),
+    adminClient.get<ProductFile[]>(APIS.admin.products.section(id, "documents"), { signal }),
   ]);
   return { product: product.data, images: images.data, documents: documents.data };
 }
 
 export async function fetchProductOptions(signal?: AbortSignal) {
-  const { data } = await serverClient.get<ProductOptions>(APIS.server.products.options, { signal });
+  const { data } = await adminClient.get<ProductOptions>(APIS.admin.products.options, { signal });
   return data;
 }
 
@@ -38,14 +38,14 @@ export async function saveProductSection(id: string, section: number, draft: Pro
     productGroup: product.productGroup, productCode: product.productCode, hsnCode: product.hsnCode,
   } : section === 1 ? draft.images : draft.documents;
   if (section === 0) {
-    const { data } = await serverClient.put<ProductDetails>(APIS.server.products.section(id, "details"), body);
+    const { data } = await adminClient.put<ProductDetails>(APIS.admin.products.section(id, "details"), body);
     return { ...draft, product: data };
   }
   if (section === 1) {
-    const { data } = await serverClient.put<{ images: ProductFile[]; updatedAt: string }>(APIS.server.products.section(id, "images"), body);
+    const { data } = await adminClient.put<{ images: ProductFile[]; updatedAt: string }>(APIS.admin.products.section(id, "images"), body);
     return { ...draft, product: { ...product, updatedAt: data.updatedAt }, images: data.images };
   }
-  const { data } = await serverClient.put<{ documents: ProductFile[]; updatedAt: string }>(APIS.server.products.section(id, "documents"), body);
+  const { data } = await adminClient.put<{ documents: ProductFile[]; updatedAt: string }>(APIS.admin.products.section(id, "documents"), body);
   return { ...draft, product: { ...product, updatedAt: data.updatedAt }, documents: data.documents };
 }
 

@@ -3,6 +3,8 @@
 import { RecordDetails, RecordFields } from "@/components/records/record-details";
 import { formatRecordDate } from "@/lib/records/format";
 import type { OrganisationRecord } from "@/validations";
+import { useState } from "react";
+import { OrganisationReviewPanel } from "@/components/organisations/organisation-review";
 
 export function OrganisationFields({ organisation }: { organisation: OrganisationRecord }) {
   return <RecordFields fields={[
@@ -16,7 +18,8 @@ export function OrganisationFields({ organisation }: { organisation: Organisatio
     { label: "State", value: organisation.state },
     { label: "Pincode", value: organisation.pincode },
     { label: "Country", value: organisation.country },
-    { label: "Organisation verification", value: organisation.isVerified ? "Verified" : "Pending" },
+    { label: "Organisation approval", value: organisation.approvalStatus },
+    { label: "Rejection reason", value: organisation.rejectionReason, wide: true },
     { label: "Organisation status", value: organisation.isActive ? "Active" : "Inactive" },
     { label: "Created", value: formatRecordDate(organisation.createdAt) },
     { label: "Updated", value: formatRecordDate(organisation.updatedAt) },
@@ -24,5 +27,6 @@ export function OrganisationFields({ organisation }: { organisation: Organisatio
 }
 
 export function OrganisationDetails({ organisation }: { organisation: OrganisationRecord }) {
-  return <RecordDetails title="Organisation details" description={organisation.name} triggerLabel={`View organisation ${organisation.name}`}><OrganisationFields organisation={organisation} /></RecordDetails>;
+  const [open, setOpen] = useState(false);
+  return <RecordDetails title="Organisation details" description={organisation.name} triggerLabel={`View organisation ${organisation.name}`} onOpenChange={setOpen}><OrganisationFields organisation={organisation} />{open && <OrganisationReviewPanel id={organisation.id} />}</RecordDetails>;
 }

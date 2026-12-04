@@ -1,10 +1,10 @@
 import { APIS } from "@/constants/apis";
-import { serverClient } from "@/lib/axios/clients";
+import { adminClient } from "@/lib/axios/admin-client";
 import { healthResponseSchema, type HealthResponse } from "@/validations";
 
 export async function getServerHealth(
   signal?: AbortSignal,
 ): Promise<HealthResponse> {
-  const { data } = await serverClient.get<unknown>(APIS.server.health, { signal });
+  const { data } = await adminClient.get<unknown>(APIS.admin.health, { signal });
   return healthResponseSchema.parse(data);
 }

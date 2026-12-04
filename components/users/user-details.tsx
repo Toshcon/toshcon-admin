@@ -4,6 +4,7 @@ import { RecordDetails, RecordFields } from "@/components/records/record-details
 import { OrganisationFields } from "@/components/organisations/organisation-details";
 import { customerTypeLabels, formatRecordDate } from "@/lib/records/format";
 import type { UserRecord } from "@/validations";
+import { UserApproval } from "@/components/users/user-approval";
 
 export function UserDetails({ user }: { user: UserRecord }) {
   return (
@@ -28,6 +29,7 @@ export function UserDetails({ user }: { user: UserRecord }) {
         <h3 className="font-medium">Organisation</h3>
         {user.organisation ? <OrganisationFields organisation={user.organisation} /> : <p className="text-sm text-muted-foreground">No linked organisation.</p>}
       </section>
+      <UserApproval user={user} />
     </RecordDetails>
   );
 }

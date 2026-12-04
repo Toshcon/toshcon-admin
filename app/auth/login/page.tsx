@@ -1,4 +1,4 @@
-import { Button, Input, Label } from "@/components/ui";
+import { AdminSignin } from "@/components/auth/admin-signin";
 import Image from "next/image";
 import authSideImage from "@/public/auth-side-img.png";
 import logo from "@/public/Toshcon.png";
@@ -48,30 +48,8 @@ export default function Page() {
               Lorem ipsum dolor sit amet consectetur adipisicing elit.
               Reiciendis deserunt quisquam qui?
             </p>
-            <div className="space-y-1.5 pt-2">
-              <Label>Email</Label>
-              <Input className="h-10" placeholder="mail@gmail.com" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Password</Label>
-              <Input
-                className="h-10"
-                type="password"
-                placeholder="toshcon@1234"
-              />
-            </div>
-            <Button size="lg" className="w-full h-10 cursor-pointer">
-              Login Now
-            </Button>
-            <p className="text-gray-700 text-sm text-center pt-1">
-              Forgot password?{" "}
-              <Link
-                href="/auth/forgot-password"
-                className="font-semibold text-black underline cursor-pointer hover:text-gray-900"
-              >
-                Click here
-              </Link>
-            </p>
+            <AdminSignin />
+            <p className="text-sm text-center"><Link href="/auth/forgot-password" className="underline">Forgot password?</Link></p>
           </div>
         </div>
       </div>
