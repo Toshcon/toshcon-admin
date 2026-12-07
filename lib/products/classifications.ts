@@ -36,3 +36,8 @@ export async function updateProductType(id: string, input: ProductTypeInput) {
   const { data } = await adminClient.put<ProductTypeRecord>(APIS.admin.productTypes.detail(id), input);
   return data;
 }
+
+export async function reorderProductTypes(productCategoryId: string, orderedIds: string[]) {
+  const { data } = await adminClient.put<ProductTypeRecord[]>(APIS.admin.productTypes.order, { productCategoryId, orderedIds });
+  return data;
+}

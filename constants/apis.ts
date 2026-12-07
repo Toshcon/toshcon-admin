@@ -15,6 +15,7 @@ export const APIS = {
     },
     productTypes: {
       list: "/product-types",
+      order: "/product-types/order",
       detail: (id: string) => `/product-types/${id}`,
     },
     uploads: {

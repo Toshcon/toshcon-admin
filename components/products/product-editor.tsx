@@ -23,19 +23,23 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { ArrowLeft } from "lucide-react";
-import { FormError, FormField, PageLoadError } from "@/components/shared/form-fields";
-import { productErrorMessage, saveProductSection } from "@/lib/products/api";
+import { FormError, FormField } from "@/components/shared/form-fields";
+import { fetchProductOptions, productErrorMessage, saveProductSection } from "@/lib/products/api";
+import { useServerData } from "@/hooks/use-server-data";
 import { ProductFiles } from "@/components/products/media/product-files";
 import { ProductDetailsFields } from "./forms/product-details-fields";
 import type { ProductDraft, ProductFile, ProductOptions } from "@/types/products";
 
 const tabs = ["Product Details", "Product Gallery", "Product Documentation"] as const;
 
-export function ProductEditor({ initial, options, loadError = "" }: {
+export function ProductEditor({ initial }: {
   initial: ProductDraft;
-  options: ProductOptions;
-  loadError?: string;
 }) {
+  const choices = useServerData(fetchProductOptions);
+  const options: ProductOptions = choices.state.status === "success" ? choices.state.data : {
+    categories: [{ id: initial.product.productCategoryId, name: initial.product.categoryName }],
+    types: [{ id: initial.product.productTypeId, name: initial.product.productTypeName, productCategoryId: initial.product.productCategoryId }],
+  };
   const [details, setDetails] = useState(initial.product);
   const [images, setImages] = useState(initial.images);
   const [documents, setDocuments] = useState(initial.documents);
@@ -116,7 +120,8 @@ export function ProductEditor({ initial, options, loadError = "" }: {
         </div>
         <p className="text-sm text-muted-foreground">Manage product details, images, and documentation.</p>
       </div>
-      {loadError && <PageLoadError message={loadError} />}
+      {choices.state.status === "loading" && <p role="status" className="text-sm text-muted-foreground">Loading category choices…</p>}
+      {choices.state.status === "error" && <FormError message="Product details are available, but category choices couldn’t be loaded. Please try again." onRetry={choices.refresh} />}
       <div className="space-y-5">
         <div className="flex min-w-0 items-center justify-between gap-3 border-b pb-2">
           <div role="tablist" aria-label="Product sections" className="-mb-2 flex min-w-0 gap-4 overflow-x-auto sm:gap-6">
@@ -160,7 +165,7 @@ export function ProductEditor({ initial, options, loadError = "" }: {
                       <div className="max-w-md">
                         <FormField label="Zoho ID"><Input disabled readOnly value={details.zId} /></FormField>
                       </div>
-                      <ProductDetailsFields details={details} options={options} onChange={(values) => setDetails((current) => ({ ...current, ...values }))} onLoadingChange={(loading) => setBusyTab(loading ? 0 : null)} />
+                      <ProductDetailsFields details={details} options={options} disabled={busyTab !== null} onChange={(values) => setDetails((current) => ({ ...current, ...values }))} onLoadingChange={(loading) => setBusyTab(loading ? 0 : null)} />
                     </div>
                   ) : index === 1 ? <ProductFiles kind="images" files={images} onChange={setImages} onLoadingChange={(loading) => setBusyTab(loading ? 1 : null)} /> : <ProductFiles kind="documents" files={documents} onChange={setDocuments} onLoadingChange={(loading) => setBusyTab(loading ? 2 : null)} />}
                   </fieldset>

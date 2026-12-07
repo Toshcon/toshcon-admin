@@ -1,3 +1,4 @@
+import "client-only";
 import axios from "axios";
 
 export const adminClient = axios.create({ baseURL: "/api/admin", timeout: 15_000 });

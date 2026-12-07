@@ -2,7 +2,6 @@
 
 import { Button, Badge } from "@/components/ui";
 import Link from "next/link";
-import { useRouteRefresh } from "@/hooks/use-route-refresh";
 import { createColumnHelper } from "@tanstack/react-table";
 import { RecordsTable, type RecordFilter } from "@/components/records/records-table";
 import type { RecordTableFeatures } from "@/components/records/table-features";
@@ -60,7 +59,6 @@ function searchText(product: ProductDetails) {
   return [product.name, product.sku, product.slug, product.description, product.categoryName, product.productTypeName].join(" ");
 }
 
-export function ProductsDataTable({ products, error }: { products: ProductDetails[]; error: string }) {
-  const { refreshing, refresh } = useRouteRefresh();
-  return <RecordsTable data={products} columns={columns} entityName="products" searchPlaceholder="Search names, SKU, category…" searchText={searchText} filters={productFilters(products)} loading={refreshing} error={error} onRetry={refresh} />;
+export function ProductsDataTable({ products, error, loading, onRetry }: { products: ProductDetails[]; error: string; loading: boolean; onRetry: () => void }) {
+  return <RecordsTable data={products} columns={columns} entityName="products" searchPlaceholder="Search names, SKU, category…" searchText={searchText} filters={productFilters(products)} loading={loading} error={error} onRetry={onRetry} />;
 }

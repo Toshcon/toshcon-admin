@@ -63,6 +63,7 @@ export function RecordsTable<T extends { id: string }>({
   loading = false,
   error = "",
   onRetry,
+  initialSorting = [{ id: "createdAt", desc: true }],
 }: {
   data: T[];
   columns: ColumnDef<RecordTableFeatures, T>[];
@@ -73,10 +74,11 @@ export function RecordsTable<T extends { id: string }>({
   loading?: boolean;
   error?: string;
   onRetry?: () => void;
+  initialSorting?: SortingState;
 }) {
   const [query, setQuery] = useState("");
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>({});
-  const [sorting, setSorting] = useState<SortingState>([{ id: "createdAt", desc: true }]);
+  const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const filteredData = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);

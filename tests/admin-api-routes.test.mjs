@@ -13,6 +13,7 @@ test("the session proxy covers every admin API with its supported method", () =>
     ["PUT", `products/${id}/details`], ["PUT", `products/${id}/images`], ["PUT", `products/${id}/documents`],
     ["GET", "product-categories"], ["POST", "product-categories"], ["GET", `product-categories/${id}`], ["PUT", `product-categories/${id}`],
     ["GET", "product-types"], ["POST", "product-types"], ["GET", `product-types/${id}`], ["PUT", `product-types/${id}`],
+    ["PUT", "product-types/order"],
     ["POST", "uploads"], ["GET", "uploads/file"],
   ]) assert.equal(adminApiTarget(method, path), `/api/v1/${path}`);
   assert.equal(adminApiTarget("GET", "health"), "/api/v1/admin/health");
