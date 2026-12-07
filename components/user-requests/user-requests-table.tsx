@@ -3,7 +3,7 @@
 import { createColumnHelper } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { RecordsPageHeader, RecordsTable, type RecordFilter } from "@/components/records/records-table";
+import { RecordsPageHeader, RecordsTable, type RecordSearchField } from "@/components/records/records-table";
 import type { RecordTableFeatures } from "@/components/records/table-features";
 import { DirectoryState } from "@/components/users/directory-state";
 import { UserDetails } from "@/components/users/user-details";
@@ -24,14 +24,28 @@ const columns = column.columns([
   column.display({ id: "actions", header: "Details", cell: ({ row }) => <UserDetails user={row.original} /> }),
 ]);
 
-const filters: RecordFilter<UserRecord>[] = [
-  { id: "type", label: "Requested user type", allLabel: "All user types", options: Object.entries(customerTypeLabels).map(([value, label]) => ({ value, label })), matches: (user, value) => user.userType === value },
-  { id: "status", label: "User account status", allLabel: "All statuses", options: [{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }], matches: (user, value) => user.isActive === (value === "active") },
-];
-
-function searchText(user: UserRecord) {
-  return [user.id, user.name, user.email, user.mobileNumber, user.organisation?.name, user.organisationRole, customerTypeLabels[user.userType], user.otherUserType].join(" ");
+function textField(id: string, label: string, getValue: (user: UserRecord) => string | null): RecordSearchField<UserRecord> {
+  return { id, label, type: "text", matches: (user, value) => (getValue(user) ?? "").toLowerCase().includes(value.toLowerCase()) };
 }
+
+function choiceField(id: string, label: string, options: { value: string; label: string }[], getValue: (user: UserRecord) => string): RecordSearchField<UserRecord> {
+  return { id, label, type: "select", options, matches: (user, value) => getValue(user) === value };
+}
+
+const verificationOptions = [{ value: "verified", label: "Verified" }, { value: "pending", label: "Pending" }];
+
+const userSearchFields: RecordSearchField<UserRecord>[] = [
+  textField("id", "User ID", (user) => user.id),
+  textField("name", "Name", (user) => user.name),
+  textField("email", "Email", (user) => user.email),
+  textField("mobile", "Mobile number", (user) => user.mobileNumber),
+  choiceField("type", "User type", Object.entries(customerTypeLabels).map(([value, label]) => ({ value, label })), (user) => user.userType),
+  choiceField("accountVerification", "Account verification", verificationOptions, (user) => user.isAccountVerified ? "verified" : "pending"),
+  choiceField("emailVerification", "Email verification", verificationOptions, (user) => user.isEmailVerified ? "verified" : "pending"),
+  choiceField("mobileVerification", "Mobile verification", verificationOptions, (user) => user.isMobileNumberVerified ? "verified" : "pending"),
+  choiceField("status", "Account status", [{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }], (user) => user.isActive ? "active" : "inactive"),
+  textField("organisation", "Organisation", (user) => user.organisation?.name ?? null),
+];
 
 export function UserRequestsTable() {
   const { state, refresh } = useUsers();
@@ -42,7 +56,7 @@ export function UserRequestsTable() {
         <Button variant="outline" disabled={state.status === "loading"} onClick={refresh}>Refresh</Button>
       </div>
       {state.status === "success"
-        ? <RecordsTable data={state.data.filter((user) => !user.isAccountVerified)} columns={columns} entityName="user requests" searchPlaceholder="Search name, email, organisation…" searchText={searchText} filters={filters} />
+        ? <RecordsTable data={state.data.filter((user) => !user.isAccountVerified)} columns={columns} entityName="user requests" searchFields={userSearchFields} />
         : <DirectoryState status={state.status} onRetry={refresh} resource="user requests" />}
     </div>
   );
