@@ -19,9 +19,12 @@ import { RefreshCw } from "lucide-react";
 import { EnquiryBreakdownChart } from "@/components/dashboard/enquiry-breakdown-chart";
 import { EnquiryTrendChart } from "@/components/dashboard/enquiry-trend-chart";
 import { getEnquiryAnalytics } from "@/lib/dashboard/enquiry-analytics";
-import { createMockEnquiries, MOCK_REFERENCE_DATE } from "@/lib/dashboard/mock-enquiries";
+import {
+  createMockEnquiries,
+  MOCK_REFERENCE_DATE,
+} from "@/lib/dashboard/mock-enquiries";
 import type { EnquiryPeriod, TrendInterval } from "@/types/dashboard";
-
+// first_name, last_name, mobile, email, product_category, descirption,
 const periods = [
   { value: 30, label: "Last 30 days" },
   { value: 60, label: "Last 60 days" },
@@ -34,7 +37,12 @@ export function EnquiryDashboard() {
   const [interval, setInterval] = useState<TrendInterval>("daily");
   const enquiries = useMemo(() => createMockEnquiries(seed), [seed]);
   const analytics = useMemo(
-    () => getEnquiryAnalytics(enquiries, { days: period, interval, asOf: MOCK_REFERENCE_DATE }),
+    () =>
+      getEnquiryAnalytics(enquiries, {
+        days: period,
+        interval,
+        asOf: MOCK_REFERENCE_DATE,
+      }),
     [enquiries, period, interval],
   );
 
@@ -53,7 +61,8 @@ export function EnquiryDashboard() {
             <Badge variant="outline">Sample data</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Enquiries created {format(parseISO(analytics.startDate), "d MMM")} – {format(parseISO(analytics.endDate), "d MMM yyyy")}.
+            Enquiries created {format(parseISO(analytics.startDate), "d MMM")} –{" "}
+            {format(parseISO(analytics.endDate), "d MMM yyyy")}.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -61,7 +70,8 @@ export function EnquiryDashboard() {
             items={periods}
             value={period}
             onValueChange={(value) => {
-              if (value === 30 || value === 60 || value === 90) setPeriod(value);
+              if (value === 30 || value === 60 || value === 90)
+                setPeriod(value);
             }}
           >
             <SelectTrigger aria-label="Enquiry date range" className="w-36">
@@ -69,24 +79,33 @@ export function EnquiryDashboard() {
             </SelectTrigger>
             <SelectContent>
               {periods.map((item) => (
-                <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" onClick={() => setSeed((value) => value + 1)}>
+          <Button
+            variant="outline"
+            onClick={() => setSeed((value) => value + 1)}
+          >
             <RefreshCw />
             Refresh sample data
           </Button>
         </div>
       </div>
 
-      <p className="sr-only" role="status">Showing sample dataset {seed} for the last {period} days.</p>
+      <p className="sr-only" role="status">
+        Showing sample dataset {seed} for the last {period} days.
+      </p>
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
         {metrics.map((metric) => (
           <Card key={metric.label} size="sm">
             <CardHeader>
-              <CardTitle className="text-sm font-normal text-muted-foreground">{metric.label}</CardTitle>
+              <CardTitle className="text-sm font-normal text-muted-foreground">
+                {metric.label}
+              </CardTitle>
             </CardHeader>
             <CardContent className="text-2xl font-semibold tabular-nums">
               {metric.value.toLocaleString("en-IN")}
@@ -97,7 +116,12 @@ export function EnquiryDashboard() {
 
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="min-w-0 xl:col-span-2">
-          <EnquiryTrendChart data={analytics.trend} interval={interval} onIntervalChange={setInterval} total={analytics.total} />
+          <EnquiryTrendChart
+            data={analytics.trend}
+            interval={interval}
+            onIntervalChange={setInterval}
+            total={analytics.total}
+          />
         </div>
         <EnquiryBreakdownChart
           title="Enquiries by status"
