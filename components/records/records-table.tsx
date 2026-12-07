@@ -27,7 +27,7 @@ import {
 import { Loader } from "@/components/shared/loader";
 import { useMemo, useState } from "react";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, ListFilter, RefreshCw, Search, X } from "lucide-react";
 import { RecordSkeletonRow } from "@/components/records/loading";
 import { recordTableFeatures, type RecordTableFeatures } from "./table-features";
 
@@ -36,6 +36,14 @@ export interface RecordFilter<T> {
   label: string;
   allLabel: string;
   options: { value: string; label: string }[];
+  matches: (record: T, value: string) => boolean;
+}
+
+export interface RecordFieldFilter<T> {
+  id: string;
+  label: string;
+  placeholder: string;
+  options?: { value: string; label: string }[];
   matches: (record: T, value: string) => boolean;
 }
 
@@ -60,6 +68,7 @@ export function RecordsTable<T extends { id: string }>({
   searchPlaceholder,
   searchText,
   filters,
+  fieldFilters,
   loading = false,
   error = "",
   onRetry,
@@ -71,6 +80,7 @@ export function RecordsTable<T extends { id: string }>({
   searchPlaceholder: string;
   searchText: (record: T) => string;
   filters: RecordFilter<T>[];
+  fieldFilters?: RecordFieldFilter<T>[];
   loading?: boolean;
   error?: string;
   onRetry?: () => void;
@@ -78,18 +88,22 @@ export function RecordsTable<T extends { id: string }>({
 }) {
   const [query, setQuery] = useState("");
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>({});
+  const [selectedField, setSelectedField] = useState(fieldFilters?.[0]?.id ?? "");
+  const [fieldValue, setFieldValue] = useState("");
+  const activeField = fieldFilters?.find((field) => field.id === selectedField);
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const filteredData = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return data.filter((record) => {
+      if (activeField) return !fieldValue.trim() || activeField.matches(record, fieldValue);
       const text = searchText(record).toLowerCase();
       return terms.every((term) => text.includes(term)) && filters.every((filter) => {
         const value = selectedFilters[filter.id] ?? "all";
         return value === "all" || filter.matches(record, value);
       });
     });
-  }, [data, query, selectedFilters, filters, searchText]);
+  }, [data, query, selectedFilters, filters, searchText, activeField, fieldValue]);
 
   const pageIndex = Math.min(pagination.pageIndex, Math.max(0, Math.ceil(filteredData.length / pagination.pageSize) - 1));
 
@@ -112,54 +126,118 @@ export function RecordsTable<T extends { id: string }>({
   });
 
   const rows = table.getRowModel().rows;
-  const hasFilters = query.length > 0 || Object.values(selectedFilters).some((value) => value !== "all");
+  const hasFilters = activeField ? fieldValue.trim().length > 0 : query.length > 0 || Object.values(selectedFilters).some((value) => value !== "all");
 
   function resetFilters() {
     setQuery("");
     setSelectedFilters({});
+    setFieldValue("");
     setPagination((current) => ({ ...current, pageIndex: 0 }));
   }
 
   return (
-    <Card className="min-w-0" aria-busy={loading}>
-      <CardHeader>
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            type="search"
-            disabled={loading}
-            aria-label={`Search ${entityName}`}
-            placeholder={searchPlaceholder}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setPagination((current) => ({ ...current, pageIndex: 0 }));
-            }}
-            className="w-full sm:max-w-xs"
-          />
-          {filters.map((filter) => {
-            const items = [{ value: "all", label: filter.allLabel }, ...filter.options];
-            return (
-              <Select
-                key={filter.id}
+    <Card className={activeField ? "min-w-0 pt-0" : "min-w-0"} aria-busy={loading}>
+      <CardHeader className={activeField ? "border-b bg-muted/20 py-4" : undefined}>
+        <div className="flex flex-wrap items-center gap-3">
+          {activeField && fieldFilters ? <>
+            <Select
+              disabled={loading}
+              items={fieldFilters.map(({ id, label }) => ({ value: id, label }))}
+              value={selectedField}
+              onValueChange={(value) => {
+                if (typeof value !== "string") return;
+                setSelectedField(value);
+                setFieldValue("");
+                setPagination((current) => ({ ...current, pageIndex: 0 }));
+              }}
+            >
+              <SelectTrigger aria-label="Filter by" className="w-full rounded-md bg-background px-3 data-[size=default]:h-9 sm:w-52">
+                <ListFilter className="mr-1 size-4 text-muted-foreground" />
+                <SelectValue className="font-medium" />
+              </SelectTrigger>
+              <SelectContent side="bottom" align="start" alignItemWithTrigger={false}>
+                {fieldFilters.map((field) => <SelectItem key={field.id} value={field.id}>{field.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {activeField.options ? <Select
+              key={activeField.id}
+              disabled={loading}
+              items={[{ value: "", label: activeField.placeholder }, ...activeField.options]}
+              value={fieldValue}
+              onValueChange={(value) => {
+                if (typeof value !== "string") return;
+                setFieldValue(value);
+                setPagination((current) => ({ ...current, pageIndex: 0 }));
+              }}
+            >
+              <SelectTrigger aria-label={`Filter ${entityName} by ${activeField.label.toLowerCase()}`} className="w-full rounded-md bg-background px-3 data-[size=default]:h-9 sm:w-72">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent side="bottom" align="start" alignItemWithTrigger={false}>
+                <SelectItem value="">{activeField.placeholder}</SelectItem>
+                {activeField.options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+              </SelectContent>
+            </Select> : <div className="relative w-full sm:w-72">
+              <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                key={activeField.id}
+                type="search"
                 disabled={loading}
-                items={items}
-                value={selectedFilters[filter.id] ?? "all"}
-                onValueChange={(value) => {
-                  if (typeof value !== "string") return;
-                  setSelectedFilters((current) => ({ ...current, [filter.id]: value }));
+                aria-label={`Search ${entityName} by ${activeField.label.toLowerCase()}`}
+                placeholder={activeField.placeholder}
+                value={fieldValue}
+                onChange={(event) => {
+                  setFieldValue(event.target.value);
                   setPagination((current) => ({ ...current, pageIndex: 0 }));
                 }}
-              >
-                <SelectTrigger aria-label={filter.label} className="w-36 sm:w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            );
-          })}
-          {hasFilters && <Button variant="ghost" onClick={resetFilters}>Clear filters</Button>}
+                className="h-9 w-full rounded-md bg-background pl-9"
+              />
+            </div>}
+          </> : <>
+            <Input
+              type="search"
+              disabled={loading}
+              aria-label={`Search ${entityName}`}
+              placeholder={searchPlaceholder}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPagination((current) => ({ ...current, pageIndex: 0 }));
+              }}
+              className="w-full sm:max-w-xs"
+            />
+            {filters.map((filter) => {
+              const items = [{ value: "all", label: filter.allLabel }, ...filter.options];
+              return (
+                <Select
+                  key={filter.id}
+                  disabled={loading}
+                  items={items}
+                  value={selectedFilters[filter.id] ?? "all"}
+                  onValueChange={(value) => {
+                    if (typeof value !== "string") return;
+                    setSelectedFilters((current) => ({ ...current, [filter.id]: value }));
+                    setPagination((current) => ({ ...current, pageIndex: 0 }));
+                  }}
+                >
+                  <SelectTrigger aria-label={filter.label} className="w-36 sm:w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              );
+            })}
+          </>}
+          {(activeField || hasFilters) && <Button
+            variant={activeField ? "outline" : "ghost"}
+            className={activeField ? "ml-auto h-9 rounded-md px-3 disabled:bg-muted/40 disabled:text-muted-foreground" : undefined}
+            disabled={loading || !hasFilters}
+            onClick={resetFilters}
+          >
+            {activeField && <X className="size-3.5" />}Clear filters
+          </Button>}
         </div>
       </CardHeader>
       <CardContent className="p-0">

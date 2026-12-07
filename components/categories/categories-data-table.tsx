@@ -3,14 +3,18 @@
 import { Badge, Button } from "@/components/ui";
 import Link from "next/link";
 import { createColumnHelper } from "@tanstack/react-table";
-import { RecordsTable, type RecordFilter } from "@/components/records/records-table";
+import { RecordsTable, type RecordFieldFilter } from "@/components/records/records-table";
 import type { RecordTableFeatures } from "@/components/records/table-features";
 import { formatRecordDate } from "@/lib/records/format";
 import type { ProductCategoryRecord, ProductTypeRecord } from "@/types/product-classifications";
 
 const column = createColumnHelper<RecordTableFeatures, ProductCategoryRecord>();
-const filters: RecordFilter<ProductCategoryRecord>[] = [
-  { id: "status", label: "Status", allLabel: "All statuses", options: [{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }], matches: (row, value) => row.isActive === (value === "active") },
+const filters: RecordFieldFilter<ProductCategoryRecord>[] = [
+  {
+    id: "category", label: "Category", placeholder: "Search category name…",
+    matches: (row, value) => row.name.toLowerCase().includes(value.trim().toLowerCase()),
+  },
+  { id: "status", label: "Status", placeholder: "All statuses", options: [{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }], matches: (row, value) => row.isActive === (value === "active") },
 ];
 
 export function CategoriesDataTable({ rows, types, error, typesAvailable, loading, onRetry }: {
@@ -35,5 +39,5 @@ export function CategoriesDataTable({ rows, types, error, typesAvailable, loadin
     ) }),
   ]);
 
-  return <RecordsTable data={rows} columns={columns} entityName="categories" searchPlaceholder="Search categories…" searchText={(row) => [row.name, row.slug, row.description].join(" ")} filters={filters} loading={loading} error={error} onRetry={onRetry} />;
+  return <RecordsTable data={rows} columns={columns} entityName="categories" searchPlaceholder="Search categories…" searchText={(row) => row.name} filters={[]} fieldFilters={filters} loading={loading} error={error} onRetry={onRetry} />;
 }
