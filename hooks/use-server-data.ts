@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 type ServerDataState<T> =
   | { status: "loading" }
   | { status: "success"; data: T }
-  | { status: "error" };
+  | { status: "error"; error: unknown };
 
 export function useServerData<T>(load: (signal?: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<ServerDataState<T>>({ status: "loading" });
@@ -21,7 +21,7 @@ export function useServerData<T>(load: (signal?: AbortSignal) => Promise<T>) {
     const controller = new AbortController();
     void load(controller.signal).then(
       (data) => { if (!controller.signal.aborted) setState({ status: "success", data }); },
-      () => { if (!controller.signal.aborted) setState({ status: "error" }); },
+      (error: unknown) => { if (!controller.signal.aborted) setState({ status: "error", error }); },
     );
     return () => controller.abort();
   }, [attempt, load]);

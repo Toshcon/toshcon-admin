@@ -1,15 +1,17 @@
-import { Input, Textarea } from "@/components/ui";
+import { Input } from "@/components/ui";
 import type { ProductInput, ProductOptions } from "@/types/products";
 import { BannerUpload } from "@/components/uploads/file-upload";
 import { FormField } from "@/components/shared/form-fields";
+import { ProductDescriptionEditor } from "./product-description-editor";
 
 const selectClass = "h-8 w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm font-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
-export function ProductDetailsFields({ details, options, onChange, onLoadingChange }: {
+export function ProductDetailsFields({ details, options, onChange, onLoadingChange, disabled = false }: {
   details: ProductInput;
   options: ProductOptions;
   onChange: (values: Partial<ProductInput>) => void;
   onLoadingChange: (loading: boolean) => void;
+  disabled?: boolean;
 }) {
   const categories = options.categories;
   const types = options.types.filter((item) => item.productCategoryId === details.productCategoryId);
@@ -51,7 +53,7 @@ export function ProductDetailsFields({ details, options, onChange, onLoadingChan
         <FormField label="Stock quantity"><Input type="number" required min="0" max={2147483647} step="1" value={Number.isNaN(details.stockQuantity) ? "" : details.stockQuantity} onChange={(event) => update("stockQuantity", event.target.valueAsNumber)} /></FormField>
         <BannerUpload value={details.bannerImage} onChange={(key) => update("bannerImage", key)} onLoadingChange={onLoadingChange} />
       </div>
-      <FormField label="Description"><Textarea className="min-h-28" value={details.description ?? ""} onChange={(event) => update("description", event.target.value || null)} /></FormField>
+      <FormField label="Description"><ProductDescriptionEditor value={details.description} onChange={(value) => update("description", value)} onLoadingChange={onLoadingChange} disabled={disabled} /></FormField>
       <div className="grid gap-5 border-t pt-5 sm:grid-cols-2 xl:grid-cols-3">
         <FormField label="Unit price (INR)"><Input type="number" required min="0" max="99999999.99" step="0.01" value={details.unitPrice} onChange={(event) => update("unitPrice", event.target.value)} /></FormField>
         <FormField label="Dealer price (INR)"><Input type="number" min="0" max="99999999.99" step="0.01" value={details.dealerPrice ?? ""} onChange={(event) => update("dealerPrice", event.target.value || null)} /></FormField>
