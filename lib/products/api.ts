@@ -30,8 +30,10 @@ export async function fetchProductOptions(signal?: AbortSignal) {
 export async function saveProductSection(id: string, section: number, draft: ProductDraft) {
   const product = draft.product;
   const body = section === 0 ? {
+    zId: product.zId,
     name: product.name, slug: product.slug, sku: product.sku,
     description: product.description, stockQuantity: product.stockQuantity,
+    specification: product.specification,
     productCategoryId: product.productCategoryId, productTypeId: product.productTypeId,
     bannerImage: product.bannerImage, isActive: product.isActive,
     unitPrice: product.unitPrice, dealerPrice: product.dealerPrice, gstRate: product.gstRate,

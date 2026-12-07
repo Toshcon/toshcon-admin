@@ -34,6 +34,7 @@ const emptyProduct: ProductCreateInput = {
   productCategoryId: "", productTypeId: "", stockQuantity: 0, bannerImage: null,
   isActive: true, unitPrice: "", dealerPrice: null, gstRate: null,
   productGroup: null, productCode: null, hsnCode: null,
+  specification: [],
 };
 
 export function ProductCreateForm({ options }: { options: ProductOptions }) {
@@ -103,8 +104,7 @@ export function ProductCreateForm({ options }: { options: ProductOptions }) {
           <CardContent>
             <fieldset disabled={busy || !ready || created} className="min-w-0 space-y-6">
               <div className="max-w-md space-y-2">
-                <FormField label="Zoho ID"><Input disabled readOnly value={details.zId} /></FormField>
-                <p className="text-xs text-muted-foreground">Managed by Zoho.</p>
+                <FormField label="Zoho ID"><Input required pattern=".*\S.*" maxLength={250} value={details.zId} onChange={(event) => setDetails((current) => ({ ...current, zId: event.target.value }))} /></FormField>
               </div>
               <ProductDetailsFields details={details} options={options} disabled={busy || !ready || created} onChange={update} onLoadingChange={setUploading} />
             </fieldset>
