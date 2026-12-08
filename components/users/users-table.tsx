@@ -124,16 +124,23 @@ const userSearchFields: RecordSearchField<UserRecord>[] = [
   textField("organisation", "Organisation", (user) => user.organisation?.name ?? null),
 ];
 
-export function UsersTable() {
+export function UsersTable({ organisationId }: { organisationId?: string } = {}) {
   const { state, refresh } = useUsers();
   return (
     <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <RecordsPageHeader
-          title="Users"
-          description="View user accounts, verification, loyalty points, and linked organisations."
-          sample={false}
-        />
+        {organisationId ? (
+          <div className="space-y-2">
+            <h2 className="text-xl font-semibold tracking-tight">Organisation users</h2>
+            <p className="text-sm text-muted-foreground">View accounts associated with this organisation.</p>
+          </div>
+        ) : (
+          <RecordsPageHeader
+            title="Users"
+            description="View user accounts, verification, loyalty points, and linked organisations."
+            sample={false}
+          />
+        )}
         <Button
           variant="outline"
           disabled={state.status === "loading"}
@@ -144,7 +151,7 @@ export function UsersTable() {
       </div>
       {state.status === "success" ? (
         <RecordsTable
-          data={state.data}
+          data={organisationId ? state.data.filter((user) => user.organisationId === organisationId) : state.data}
           columns={columns}
           entityName="users"
           searchFields={userSearchFields}
