@@ -3,7 +3,7 @@
 import { createColumnHelper } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { RecordsPageHeader, RecordsTable, type RecordFilter } from "@/components/records/records-table";
+import { RecordsPageHeader, RecordsTable, type RecordSearchField } from "@/components/records/records-table";
 import type { RecordTableFeatures } from "@/components/records/table-features";
 import { OrganisationDetails } from "@/components/organisations/organisation-details";
 import { DirectoryState } from "@/components/users/directory-state";
@@ -24,14 +24,23 @@ const columns = column.columns([
   column.display({ id: "actions", header: "Details", cell: ({ row }) => <OrganisationDetails organisation={row.original} /> }),
 ]);
 
-const filters: RecordFilter<OrganisationRecord>[] = [
-  { id: "verification", label: "Organisation approval", allLabel: "All approval statuses", options: [{ value: "approved", label: "Approved" }, { value: "pending", label: "Pending" }, { value: "rejected", label: "Rejected" }], matches: (organisation, value) => organisation.approvalStatus === value },
-  { id: "status", label: "Organisation status", allLabel: "All statuses", options: [{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }], matches: (organisation, value) => organisation.isActive === (value === "active") },
-];
-
-function searchText(organisation: OrganisationRecord) {
-  return [organisation.name, organisation.gstNumber, organisation.email, organisation.phone, organisation.address, organisation.city, organisation.state, organisation.pincode, organisation.country].join(" ");
+function textField(id: string, label: string, getValue: (organisation: OrganisationRecord) => string | null): RecordSearchField<OrganisationRecord> {
+  return { id, label, type: "text", matches: (organisation, value) => (getValue(organisation) ?? "").toLowerCase().includes(value.toLowerCase()) };
 }
+
+const searchFields: RecordSearchField<OrganisationRecord>[] = [
+  textField("id", "Organisation ID", (organisation) => organisation.id),
+  textField("name", "Organisation name", (organisation) => organisation.name),
+  textField("gst", "GST number", (organisation) => organisation.gstNumber),
+  textField("email", "Organisation email", (organisation) => organisation.email),
+  textField("phone", "Organisation phone", (organisation) => organisation.phone),
+  textField("city", "City", (organisation) => organisation.city),
+  textField("state", "State", (organisation) => organisation.state),
+  textField("pincode", "Pincode", (organisation) => organisation.pincode),
+  textField("country", "Country", (organisation) => organisation.country),
+  { id: "approval", label: "Organisation approval", type: "select", options: [{ value: "approved", label: "Approved" }, { value: "pending", label: "Pending" }, { value: "rejected", label: "Rejected" }], matches: (organisation, value) => organisation.approvalStatus === value },
+  { id: "status", label: "Organisation status", type: "select", options: [{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }], matches: (organisation, value) => organisation.isActive === (value === "active") },
+];
 
 export function OrganisationsTable() {
   const { state, refresh } = useOrganisations();
@@ -50,7 +59,7 @@ export function OrganisationsTable() {
       </div>
       {notice && <p role="status" className="rounded-lg border p-3 text-sm">{notice}</p>}
       {state.status === "success"
-        ? <RecordsTable data={state.data} columns={columns} entityName="organisations" searchPlaceholder="Search organisation, GST, city…" searchText={searchText} filters={filters} />
+        ? <RecordsTable data={state.data} columns={columns} entityName="organisations" searchFields={searchFields} />
         : <DirectoryState status={state.status} onRetry={refresh} resource="organisations" />}
     </div>
   );
