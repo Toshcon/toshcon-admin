@@ -1,10 +1,10 @@
 "use client";
 
-import { RecordDetails, RecordFields } from "@/components/records/record-details";
+import Link from "next/link";
+import { RecordFields } from "@/components/records/record-details";
+import { buttonVariants } from "@/components/ui/button";
 import { formatRecordDate } from "@/lib/records/format";
 import type { OrganisationRecord } from "@/validations";
-import { useState } from "react";
-import { OrganisationReviewPanel } from "@/components/organisations/organisation-review";
 
 export function OrganisationFields({ organisation }: { organisation: OrganisationRecord }) {
   return <RecordFields fields={[
@@ -27,6 +27,5 @@ export function OrganisationFields({ organisation }: { organisation: Organisatio
 }
 
 export function OrganisationDetails({ organisation }: { organisation: OrganisationRecord }) {
-  const [open, setOpen] = useState(false);
-  return <RecordDetails title="Organisation details" description={organisation.name} triggerLabel={`View organisation ${organisation.name}`} onOpenChange={setOpen}><OrganisationFields organisation={organisation} />{open && <OrganisationReviewPanel id={organisation.id} />}</RecordDetails>;
+  return <Link href={`/organisations/${organisation.id}`} aria-label={`View organisation ${organisation.name}`} className={buttonVariants({ variant: "outline", size: "sm" })}>View</Link>;
 }
