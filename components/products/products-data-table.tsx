@@ -7,6 +7,7 @@ import { RecordsTable, type RecordFieldFilter } from "@/components/records/recor
 import type { RecordTableFeatures } from "@/components/records/table-features";
 import { formatPrice, formatRecordDate } from "@/lib/records/format";
 import type { ProductDetails } from "@/types/products";
+import type { ProductCategoryRecord } from "@/types/product-classifications";
 
 const column = createColumnHelper<RecordTableFeatures, ProductDetails>();
 const columns = column.columns([
@@ -56,8 +57,7 @@ function textFilter(id: "name" | "id" | "zId" | "sku" | "productCode" | "hsnCode
   };
 }
 
-function productFilters(products: ProductDetails[]): RecordFieldFilter<ProductDetails>[] {
-  const categories = new Map(products.map((product) => [product.productCategoryId, product.categoryName]));
+function productFilters(categories: ProductCategoryRecord[]): RecordFieldFilter<ProductDetails>[] {
   return [
     textFilter("name", "Product name"),
     textFilter("id", "Product ID"),
@@ -67,7 +67,7 @@ function productFilters(products: ProductDetails[]): RecordFieldFilter<ProductDe
     textFilter("hsnCode", "HSN code"),
     {
       id: "category", label: "Category", placeholder: "All categories",
-      options: [...categories].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label })),
+      options: [...categories].sort((a, b) => a.name.localeCompare(b.name)).map((category) => ({ value: category.id, label: category.name })),
       matches: (product, value) => product.productCategoryId === value,
     },
     { id: "status", label: "Status", placeholder: "All statuses", options: [{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }], matches: (product, value) => product.isActive === (value === "active") },
@@ -79,6 +79,6 @@ function searchText(product: ProductDetails) {
   return [product.name, product.sku, product.slug, product.description, product.categoryName, product.productTypeName].join(" ");
 }
 
-export function ProductsDataTable({ products, error, loading, onRetry }: { products: ProductDetails[]; error: string; loading: boolean; onRetry: () => void }) {
-  return <RecordsTable data={products} columns={columns} entityName="products" searchPlaceholder="Search products…" searchText={searchText} filters={[]} fieldFilters={productFilters(products)} loading={loading} error={error} onRetry={onRetry} />;
+export function ProductsDataTable({ products, categories, error, loading, onRetry }: { products: ProductDetails[]; categories: ProductCategoryRecord[]; error: string; loading: boolean; onRetry: () => void }) {
+  return <RecordsTable data={products} columns={columns} entityName="products" searchPlaceholder="Search products…" searchText={searchText} filters={[]} fieldFilters={productFilters(categories)} loading={loading} error={error} onRetry={onRetry} />;
 }
