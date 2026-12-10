@@ -2,6 +2,7 @@ export const APIS = {
   admin: {
     health: "/health",
     users: "/users",
+    enquiries: { analytics: "/enquiries/analytics" },
     organisations: "/organisations",
     products: {
       list: "/products",

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { adminApiTarget } from "../lib/auth/admin-api-routes.ts";
+import { adminApiParams, adminApiTarget } from "../lib/auth/admin-api-routes.ts";
 
 const id = "00000000-0000-4000-8000-000000000001";
 test("the session proxy covers every admin API with its supported method", () => {
   for (const [method, path] of [
-    ["GET", "users"], ["GET", "organisations"], ["GET", `organisations/${id}/review`],
+    ["GET", "users"], ["GET", "enquiries"], ["GET", "enquiries/analytics"], ["GET", "organisations"], ["GET", `organisations/${id}/review`],
     ["GET", `organisations/${id}/certificates/${id}/file`], ["PATCH", `users/${id}/approval`], ["PATCH", `organisations/${id}/approval`],
     ["PATCH", `organisations/${id}/rejection`], ["POST", `organisations/${id}/notification`],
     ["GET", "products"], ["POST", "products"], ["GET", "products/options"], ["GET", `products/${id}`],
@@ -19,8 +19,16 @@ test("the session proxy covers every admin API with its supported method", () =>
   assert.equal(adminApiTarget("GET", "health"), "/api/v1/admin/health");
 });
 
+test("enquiry analytics forwards its filters through the session proxy", () => {
+  assert.deepEqual(adminApiParams("enquiries/analytics", new URLSearchParams("days=90&interval=weekly&asOf=2000-01-01")), { days: "90", interval: "weekly" });
+  assert.deepEqual(adminApiParams("enquiries/analytics", new URLSearchParams()), {});
+  assert.deepEqual(adminApiParams("enquiries", new URLSearchParams("days=90")), {});
+  assert.equal(adminApiTarget("POST", "enquiries/analytics"), null);
+  assert.equal(adminApiTarget("GET", "enquiries/analytics/extra"), null);
+});
+
 test("the admin proxy cannot forward arbitrary routes, methods, or authentication endpoints", () => {
   for (const [method, path] of [["GET", "auth/me"], ["POST", "auth/signup"], ["GET", "../auth/me"], ["GET", "users/me/gst-certificates"],
     ["GET", "products/invalid-id"], ["POST", "uploads/file"], ["DELETE", `products/${id}`], ["PATCH", `products/${id}/details`],
-    ["GET", "https://example.com"], ["GET", "uploads/file/extra"]]) assert.equal(adminApiTarget(method, path), null);
+    ["GET", "https://example.com"], ["GET", "uploads/file/extra"], ["POST", "enquiries"], ["PATCH", `enquiries/${id}`]]) assert.equal(adminApiTarget(method, path), null);
 });
