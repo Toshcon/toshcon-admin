@@ -1,5 +1,10 @@
 import type { ProductRecord as BaseProductRecord } from "@/types/records";
 
+export interface ProductSpecification {
+  key: string;
+  value: string;
+}
+
 export interface ProductDetails extends Omit<BaseProductRecord, "prices"> {
   zId: string;
   productGroup: string | null;
@@ -8,6 +13,7 @@ export interface ProductDetails extends Omit<BaseProductRecord, "prices"> {
   gstRate: string | null;
   unitPrice: string;
   dealerPrice: string | null;
+  specification: ProductSpecification[] | null;
 }
 
 export type ProductInput = Omit<ProductDetails, "id" | "zId" | "createdAt" | "updatedAt" | "categoryName" | "productTypeName">;

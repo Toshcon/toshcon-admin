@@ -163,7 +163,7 @@ export function ProductEditor({ initial }: {
                   {index === 0 ? (
                     <div className="space-y-6">
                       <div className="max-w-md">
-                        <FormField label="Zoho ID"><Input disabled readOnly value={details.zId} /></FormField>
+                        <FormField label="Zoho ID"><Input required pattern=".*\S.*" maxLength={250} value={details.zId} onChange={(event) => setDetails((current) => ({ ...current, zId: event.target.value }))} /></FormField>
                       </div>
                       <ProductDetailsFields details={details} options={options} disabled={busyTab !== null} onChange={(values) => setDetails((current) => ({ ...current, ...values }))} onLoadingChange={(loading) => setBusyTab(loading ? 0 : null)} />
                     </div>

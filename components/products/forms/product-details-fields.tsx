@@ -3,6 +3,7 @@ import type { ProductInput, ProductOptions } from "@/types/products";
 import { BannerUpload } from "@/components/uploads/file-upload";
 import { FormField } from "@/components/shared/form-fields";
 import { ProductDescriptionEditor } from "./product-description-editor";
+import { ProductSpecificationsFields } from "./product-specifications-fields";
 
 const selectClass = "h-8 w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm font-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
@@ -54,6 +55,7 @@ export function ProductDetailsFields({ details, options, onChange, onLoadingChan
         <BannerUpload value={details.bannerImage} onChange={(key) => update("bannerImage", key)} onLoadingChange={onLoadingChange} />
       </div>
       <FormField label="Description"><ProductDescriptionEditor value={details.description} onChange={(value) => update("description", value)} onLoadingChange={onLoadingChange} disabled={disabled} /></FormField>
+      <ProductSpecificationsFields value={details.specification ?? []} onChange={(value) => update("specification", value)} disabled={disabled} />
       <div className="grid gap-5 border-t pt-5 sm:grid-cols-2 xl:grid-cols-3">
         <FormField label="Unit price (INR)"><Input type="number" required min="0" max="99999999.99" step="0.01" value={details.unitPrice} onChange={(event) => update("unitPrice", event.target.value)} /></FormField>
         <FormField label="Dealer price (INR)"><Input type="number" min="0" max="99999999.99" step="0.01" value={details.dealerPrice ?? ""} onChange={(event) => update("dealerPrice", event.target.value || null)} /></FormField>

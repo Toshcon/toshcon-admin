@@ -29,7 +29,7 @@ export function UserDetails({ user }: { user: UserRecord }) {
         <h3 className="font-medium">Organisation</h3>
         {user.organisation ? <OrganisationFields organisation={user.organisation} /> : <p className="text-sm text-muted-foreground">No linked organisation.</p>}
       </section>
-      <UserApproval user={user} />
+      {user.userType === "dealer" && <UserApproval user={user} />}
     </RecordDetails>
   );
 }
