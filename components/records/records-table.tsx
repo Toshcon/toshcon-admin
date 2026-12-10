@@ -39,6 +39,14 @@ export interface RecordFilter<T> {
   matches: (record: T, value: string) => boolean;
 }
 
+export interface RecordFieldFilter<T> {
+  id: string;
+  label: string;
+  placeholder: string;
+  options?: { value: string; label: string }[];
+  matches: (record: T, value: string) => boolean;
+}
+
 export type RecordSearchField<T> = {
   id: string;
   label: string;
@@ -67,6 +75,7 @@ export function RecordsTable<T extends { id: string }>({
   searchText,
   filters,
   searchFields,
+  fieldFilters,
   loading = false,
   error = "",
   onRetry,
@@ -79,11 +88,15 @@ export function RecordsTable<T extends { id: string }>({
   searchText?: (record: T) => string;
   filters?: RecordFilter<T>[];
   searchFields?: RecordSearchField<T>[];
+  fieldFilters?: RecordFieldFilter<T>[];
   loading?: boolean;
   error?: string;
   onRetry?: () => void;
   initialSorting?: SortingState;
 }) {
+  const [selectedFilterField, setSelectedFilterField] = useState(fieldFilters?.[0]?.id ?? "");
+  const [fieldValue, setFieldValue] = useState("");
+  const activeFilter = fieldFilters?.find((field) => field.id === selectedFilterField);
   const [query, setQuery] = useState("");
   const [selectedField, setSelectedField] = useState(searchFields?.[0]?.id ?? "");
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>({});
@@ -91,6 +104,9 @@ export function RecordsTable<T extends { id: string }>({
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const activeField = searchFields?.find((field) => field.id === selectedField) ?? searchFields?.[0];
   const filteredData = useMemo(() => {
+    if (activeFilter) {
+      return fieldValue.trim() ? data.filter((record) => activeFilter.matches(record, fieldValue)) : data;
+    }
     if (activeField) {
       const value = query.trim();
       return value ? data.filter((record) => activeField.matches(record, value)) : data;
@@ -103,7 +119,7 @@ export function RecordsTable<T extends { id: string }>({
         return value === "all" || filter.matches(record, value);
       }) ?? true);
     });
-  }, [data, query, activeField, selectedFilters, filters, searchText]);
+  }, [data, query, activeField, selectedFilters, filters, searchText, activeFilter, fieldValue]);
 
   const pageIndex = Math.min(pagination.pageIndex, Math.max(0, Math.ceil(filteredData.length / pagination.pageSize) - 1));
 
@@ -126,9 +142,10 @@ export function RecordsTable<T extends { id: string }>({
   });
 
   const rows = table.getRowModel().rows;
-  const hasFilters = query.trim().length > 0 || (!searchFields?.length && Object.values(selectedFilters).some((value) => value !== "all"));
+  const hasFilters = activeFilter ? fieldValue.trim().length > 0 : query.trim().length > 0 || (!searchFields?.length && Object.values(selectedFilters).some((value) => value !== "all"));
 
   function resetFilters() {
+    setFieldValue("");
     setQuery("");
     setSelectedField(searchFields?.[0]?.id ?? "");
     setSelectedFilters({});
@@ -136,10 +153,64 @@ export function RecordsTable<T extends { id: string }>({
   }
 
   return (
-    <Card className="min-w-0" aria-busy={loading}>
-      <CardHeader>
-        <div className="flex flex-wrap items-center gap-2">
-          {searchFields?.length ? <>
+    <Card className={activeFilter ? "min-w-0 pt-0" : "min-w-0"} aria-busy={loading}>
+      <CardHeader className={activeFilter ? "border-b bg-muted/20 py-4" : undefined}>
+        <div className={`flex flex-wrap items-center ${activeFilter ? "gap-3" : "gap-2"}`}>
+          {activeFilter && fieldFilters ? <>
+            <Select
+              disabled={loading}
+              items={fieldFilters.map(({ id, label }) => ({ value: id, label }))}
+              value={selectedFilterField}
+              onValueChange={(value) => {
+                if (typeof value !== "string") return;
+                setSelectedFilterField(value);
+                setFieldValue("");
+                setPagination((current) => ({ ...current, pageIndex: 0 }));
+              }}
+            >
+              <SelectTrigger aria-label="Filter by" className="w-full rounded-md bg-background px-3 data-[size=default]:h-9 sm:w-52">
+                <ListFilter className="mr-1 size-4 text-muted-foreground" />
+                <SelectValue className="font-medium" />
+              </SelectTrigger>
+              <SelectContent side="bottom" align="start" alignItemWithTrigger={false}>
+                {fieldFilters.map((field) => <SelectItem key={field.id} value={field.id}>{field.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {activeFilter.options ? <Select
+              key={activeFilter.id}
+              disabled={loading}
+              items={[{ value: "", label: activeFilter.placeholder }, ...activeFilter.options]}
+              value={fieldValue}
+              onValueChange={(value) => {
+                if (typeof value !== "string") return;
+                setFieldValue(value);
+                setPagination((current) => ({ ...current, pageIndex: 0 }));
+              }}
+            >
+              <SelectTrigger aria-label={`Filter ${entityName} by ${activeFilter.label.toLowerCase()}`} className="w-full rounded-md bg-background px-3 data-[size=default]:h-9 sm:w-72">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent side="bottom" align="start" alignItemWithTrigger={false}>
+                <SelectItem value="">{activeFilter.placeholder}</SelectItem>
+                {activeFilter.options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+              </SelectContent>
+            </Select> : <div className="relative w-full sm:w-72">
+              <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                key={activeFilter.id}
+                type="search"
+                disabled={loading}
+                aria-label={`Search ${entityName} by ${activeFilter.label.toLowerCase()}`}
+                placeholder={activeFilter.placeholder}
+                value={fieldValue}
+                onChange={(event) => {
+                  setFieldValue(event.target.value);
+                  setPagination((current) => ({ ...current, pageIndex: 0 }));
+                }}
+                className="h-9 w-full rounded-md bg-background pl-9"
+              />
+            </div>}
+          </> : searchFields?.length ? <>
             <Select
               disabled={loading}
               items={searchFields.map(({ id, label }) => ({ value: id, label }))}
@@ -221,7 +292,14 @@ export function RecordsTable<T extends { id: string }>({
               </Select>
             );
           })}</>}
-          {searchFields?.length
+          {activeFilter ? <Button
+            variant="outline"
+            className="ml-auto h-9 rounded-md px-3 disabled:bg-muted/40 disabled:text-muted-foreground"
+            disabled={loading || !hasFilters}
+            onClick={resetFilters}
+          >
+            <X className="size-3.5" />Clear filters
+          </Button> : searchFields?.length
             ? <Button variant="outline" size="sm" className="ml-auto text-muted-foreground" disabled={!hasFilters || loading} onClick={resetFilters}><X className="size-3.5" />Clear filters</Button>
             : hasFilters && <Button variant="ghost" className="ml-auto" onClick={resetFilters}>Clear filters</Button>}
         </div>

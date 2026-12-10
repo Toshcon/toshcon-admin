@@ -3,10 +3,11 @@
 import { Button, Badge } from "@/components/ui";
 import Link from "next/link";
 import { createColumnHelper } from "@tanstack/react-table";
-import { RecordsTable, type RecordFilter } from "@/components/records/records-table";
+import { RecordsTable, type RecordFieldFilter } from "@/components/records/records-table";
 import type { RecordTableFeatures } from "@/components/records/table-features";
 import { formatPrice, formatRecordDate } from "@/lib/records/format";
 import type { ProductDetails } from "@/types/products";
+import type { ProductCategoryRecord } from "@/types/product-classifications";
 
 const column = createColumnHelper<RecordTableFeatures, ProductDetails>();
 const columns = column.columns([
@@ -47,11 +48,30 @@ const columns = column.columns([
   ) }),
 ]);
 
-function productFilters(products: ProductDetails[]): RecordFilter<ProductDetails>[] {
+function textFilter(id: "name" | "id" | "zId" | "sku" | "productCode" | "hsnCode", label: string): RecordFieldFilter<ProductDetails> {
+  return {
+    id,
+    label,
+    placeholder: `Search ${label.toLowerCase()}…`,
+    matches: (product, value) => (product[id] ?? "").toLowerCase().includes(value.trim().toLowerCase()),
+  };
+}
+
+function productFilters(categories: ProductCategoryRecord[]): RecordFieldFilter<ProductDetails>[] {
   return [
-    { id: "category", label: "Product category", allLabel: "All categories", options: [...new Set(products.map((product) => product.categoryName))].sort().map((name) => ({ value: name, label: name })), matches: (product, value) => product.categoryName === value },
-    { id: "status", label: "Product status", allLabel: "All statuses", options: [{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }], matches: (product, value) => product.isActive === (value === "active") },
-    { id: "stock", label: "Product stock", allLabel: "All stock levels", options: [{ value: "in_stock", label: "In stock" }, { value: "out_of_stock", label: "Out of stock" }], matches: (product, value) => (product.stockQuantity > 0) === (value === "in_stock") },
+    textFilter("name", "Product name"),
+    textFilter("id", "Product ID"),
+    textFilter("zId", "Zoho ID"),
+    textFilter("sku", "SKU"),
+    textFilter("productCode", "Product code"),
+    textFilter("hsnCode", "HSN code"),
+    {
+      id: "category", label: "Category", placeholder: "All categories",
+      options: [...categories].sort((a, b) => a.name.localeCompare(b.name)).map((category) => ({ value: category.id, label: category.name })),
+      matches: (product, value) => product.productCategoryId === value,
+    },
+    { id: "status", label: "Status", placeholder: "All statuses", options: [{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }], matches: (product, value) => product.isActive === (value === "active") },
+    { id: "stock", label: "Stock", placeholder: "All stock levels", options: [{ value: "in_stock", label: "In stock" }, { value: "out_of_stock", label: "Out of stock" }], matches: (product, value) => (product.stockQuantity > 0) === (value === "in_stock") },
   ];
 }
 
@@ -59,6 +79,6 @@ function searchText(product: ProductDetails) {
   return [product.name, product.sku, product.slug, product.description, product.categoryName, product.productTypeName].join(" ");
 }
 
-export function ProductsDataTable({ products, error, loading, onRetry }: { products: ProductDetails[]; error: string; loading: boolean; onRetry: () => void }) {
-  return <RecordsTable data={products} columns={columns} entityName="products" searchPlaceholder="Search names, SKU, category…" searchText={searchText} filters={productFilters(products)} loading={loading} error={error} onRetry={onRetry} />;
+export function ProductsDataTable({ products, categories, error, loading, onRetry }: { products: ProductDetails[]; categories: ProductCategoryRecord[]; error: string; loading: boolean; onRetry: () => void }) {
+  return <RecordsTable data={products} columns={columns} entityName="products" searchPlaceholder="Search products…" searchText={searchText} filters={[]} fieldFilters={productFilters(categories)} loading={loading} error={error} onRetry={onRetry} />;
 }
