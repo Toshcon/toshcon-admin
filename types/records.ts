@@ -47,7 +47,7 @@ export type EnquiryRecordStatus = "new" | "in_progress" | "resolved" | "closed";
 export type EnquiredProduct = Pick<
   ProductRecord,
   "id" | "name" | "sku" | "categoryName" | "productTypeName"
->;
+> & { quantity?: number };
 
 export interface EnquiryRecord extends RecordTimestamps {
   id: string;
@@ -59,6 +59,5 @@ export interface EnquiryRecord extends RecordTimestamps {
   subject: string;
   message: string;
   status: EnquiryRecordStatus;
-  // UI-only relation for now; no database schema or API changes.
   products: EnquiredProduct[];
 }

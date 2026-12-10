@@ -1,5 +1,4 @@
 import { EnquiryDashboard } from "@/components/dashboard/enquiry-dashboard";
-import { UserOverview } from "@/components/dashboard/user-overview";
 import { ServerHealth } from "@/components/health/server-health";
 
 export default function Home() {

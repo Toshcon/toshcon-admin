@@ -50,20 +50,23 @@ validations/               Zod schemas and inferred types
 The dashboard uses the shadcn chart component with Recharts for the enquiry
 trend, status, top 10 products, all five customer types (including Other), and
 open-enquiry ageing. The trend spans the full dashboard width, with the other
-four charts in a responsive grid below it. The shared sample dataset is generated
-locally; no chart APIs are connected. The existing health check remains separate.
+four charts in a responsive grid below it. All charts and enquiry summary cards
+load database aggregates from `GET /api/admin/enquiries/analytics`, forwarded to
+the admin-only server endpoint `GET /api/v1/enquiries/analytics`.
+The existing health check remains separate.
 
 The 30/60/90-day filter applies to enquiry creation dates across all charts and
-enquiry summary cards. User and organisation counts are fetched separately from
-the server and do not change with the sample enquiry controls.
-Trend grouping supports daily, weekly, and monthly views.
-Refresh sample data generates another consistent dataset. The fixed sample
-reference date is defined in `lib/dashboard/mock-enquiries.ts` to avoid hydration
-differences. Product names are illustrative.
+enquiry summary cards, including ageing. Ranges include today and use India
+calendar dates (`Asia/Kolkata`). Trend grouping supports daily, weekly (Monday
+start), and monthly views, including zero-count buckets. Refresh reloads saved
+data; filter changes cancel obsolete requests. Loading, empty, error and retry
+states are provided.
 
-Won and lost count as closed; new, contacted, and quotation sent count as open.
-Ageing excludes closed enquiries.
-These are dashboard sample statuses; the backend schema is unchanged.
+Statuses match the backend: New and In progress are open; Resolved and Closed
+are excluded from ageing. Products are ranked by distinct enquiry count,
+including each item in multi-product enquiries and legacy single-product links.
+Quantity does not increase enquiry counts. Customer segments use the customer's
+current account type; guest/deleted customers appear as Unknown when present.
 
 ## Product, customer, and enquiry tables
 
@@ -72,7 +75,9 @@ Input, Badge, Pagination, and Dialog components, with TanStack Table v9 for
 sorting and pagination. The shared table implementation lives in
 `components/records/`; feature columns and details stay in their feature folders.
 Search, combined filters, page size selection, empty states, and detail dialogs
-work locally. All records are dummy data; these pages make no API requests.
+are shared across the tables. The Enquiries tab fetches saved customer enquiries
+through the authenticated `/api/admin/enquiries` proxy. Refresh reloads the list;
+loading, empty, error, and retry states are provided.
 
 Fields follow the server schemas. Products include category/type, SKU, stock,
 active status, timestamps, and separate prices for the five customer types.
@@ -80,11 +85,14 @@ Illustrative prices are displayed in INR. Enquiry table statuses follow the curr
 New, In progress, Resolved, and Closed.
 
 Enquiry UI records contain a `products` array. The table shows the count and
-names; View lists every product, SKU, category, and type in one enquiry. Product
-search and filtering match any item in that array. Guest and general enquiries
-are also represented. The current backend still stores a single `productId`;
-the multiple-product relation is UI-only until a future backend change. No APIs,
-database schema changes, seeds, or migrations are included.
+names; View lists every product, quantity, SKU, category, and type in one enquiry,
+alongside the customer's contact details and message. Product search and filtering
+match any item in that array. Search follows the Users table: select a field,
+then enter text or choose a value for status, product, or customer source.
+Changing the search field resets its value; Clear filters resets the search.
+The server persists multiple products in
+`enquiry_items` and retains legacy single-product and general enquiries. Apply
+the server's `0005_enquiry_items` migration before using the live Enquiries tab.
 
 ## Users, organisations, and verification
 
@@ -140,8 +148,9 @@ Reviewers can reject requests with a required reason, return them to pending, or
 approve them. Rejected requests have their own table status/filter. The reason is
 visible on the organisation dashboard and in rejection mail. SES delivery failure
 is shown separately from the saved decision, with a retry control in the review.
-New GST submissions reset organisation approval to pending. The enquiry and
-order demos continue to use sample data.
+New GST submissions reset organisation approval to pending. Orders and the
+dashboard enquiry charts continue to use sample data; the Enquiries tab uses
+saved customer submissions.
 
 ## Orders table
 

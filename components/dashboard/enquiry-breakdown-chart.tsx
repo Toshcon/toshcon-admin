@@ -62,7 +62,6 @@ export function EnquiryBreakdownChart({
                 interval={0}
                 height={40}
                 tick={{ fontSize: 11 }}
-                tickFormatter={(value: string) => value === "Quotation sent" ? "Quote sent" : value}
               />
               <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={34} />
             </>

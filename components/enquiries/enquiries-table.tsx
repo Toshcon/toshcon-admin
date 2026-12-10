@@ -12,10 +12,13 @@ import {
 } from "@/components/ui";
 import { createColumnHelper } from "@tanstack/react-table";
 import { RecordDetails, RecordFields } from "@/components/records/record-details";
-import { RecordsPageHeader, RecordsTable, type RecordFilter } from "@/components/records/records-table";
+import { RecordsPageHeader, RecordsTable, type RecordSearchField } from "@/components/records/records-table";
 import type { RecordTableFeatures } from "@/components/records/table-features";
 import { enquiryReference, enquiryStatusLabels, formatRecordDate } from "@/lib/records/format";
-import { mockEnquiries, mockProducts } from "@/lib/records/mock-data";
+import { Button } from "@/components/ui/button";
+import { DirectoryState } from "@/components/users/directory-state";
+import { useServerData } from "@/hooks/use-server-data";
+import { getEnquiries } from "@/services/server/enquiries";
 import type { EnquiryRecord } from "@/types/records";
 
 function EnquiryDetails({ enquiry }: { enquiry: EnquiryRecord }) {
@@ -39,12 +42,13 @@ function EnquiryDetails({ enquiry }: { enquiry: EnquiryRecord }) {
         {enquiry.products.length ? (
           <Table>
             <TableCaption className="sr-only">All products included in this enquiry</TableCaption>
-            <TableHeader><TableRow><TableHead>Product</TableHead><TableHead>SKU</TableHead><TableHead>Category / type</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Product</TableHead><TableHead>SKU</TableHead><TableHead>Category / type</TableHead><TableHead>Quantity</TableHead></TableRow></TableHeader>
             <TableBody>{enquiry.products.map((product) => (
               <TableRow key={product.id}>
                 <TableCell className="whitespace-normal font-medium">{product.name}</TableCell>
                 <TableCell>{product.sku ?? "—"}</TableCell>
                 <TableCell><p>{product.categoryName}</p><p className="text-xs text-muted-foreground">{product.productTypeName}</p></TableCell>
+                <TableCell>{product.quantity ?? 1}</TableCell>
               </TableRow>
             ))}</TableBody>
           </Table>
@@ -73,21 +77,38 @@ const columns = column.columns([
   column.display({ id: "actions", header: "Details", cell: ({ row }) => <EnquiryDetails enquiry={row.original} /> }),
 ]);
 
-const filters: RecordFilter<EnquiryRecord>[] = [
-  { id: "status", label: "Enquiry status", allLabel: "All statuses", options: Object.entries(enquiryStatusLabels).map(([value, label]) => ({ value, label })), matches: (enquiry, value) => enquiry.status === value },
-  { id: "product", label: "Enquired product", allLabel: "All products", options: mockProducts.map((product) => ({ value: product.id, label: product.name })), matches: (enquiry, value) => enquiry.products.some((product) => product.id === value) },
-  { id: "source", label: "Enquiry customer source", allLabel: "All customers", options: [{ value: "registered", label: "Registered" }, { value: "guest", label: "Guest" }], matches: (enquiry, value) => Boolean(enquiry.userId) === (value === "registered") },
-];
+function textField(id: string, label: string, getValue: (enquiry: EnquiryRecord) => string | null): RecordSearchField<EnquiryRecord> {
+  return { id, label, type: "text", matches: (enquiry, value) => (getValue(enquiry) ?? "").toLowerCase().includes(value.toLowerCase()) };
+}
 
-function searchText(enquiry: EnquiryRecord) {
-  return [enquiryReference(enquiry.id), enquiry.subject, enquiry.message, enquiry.name, enquiry.email, enquiry.phone, enquiry.companyName, ...enquiry.products.flatMap((product) => [product.name, product.sku])].join(" ");
+function enquirySearchFields(enquiries: EnquiryRecord[]): RecordSearchField<EnquiryRecord>[] {
+  const products = [...new Map(enquiries.flatMap((enquiry) => enquiry.products).map((product) => [product.id, { value: product.id, label: product.name }])).values()];
+  return [
+    textField("id", "Enquiry ID", (enquiry) => `${enquiry.id} ${enquiryReference(enquiry.id)}`),
+    textField("subject", "Subject", (enquiry) => enquiry.subject),
+    textField("message", "Message", (enquiry) => enquiry.message),
+    textField("name", "Customer name", (enquiry) => enquiry.name),
+    textField("email", "Email", (enquiry) => enquiry.email),
+    textField("phone", "Phone", (enquiry) => enquiry.phone),
+    textField("company", "Company", (enquiry) => enquiry.companyName),
+    textField("customerId", "Customer ID", (enquiry) => enquiry.userId),
+    { id: "status", label: "Enquiry status", type: "select", options: Object.entries(enquiryStatusLabels).map(([value, label]) => ({ value, label })), matches: (enquiry, value) => enquiry.status === value },
+    { id: "product", label: "Enquired product", type: "select", options: products, matches: (enquiry, value) => enquiry.products.some((product) => product.id === value) },
+    { id: "sku", label: "Product SKU", type: "text", matches: (enquiry, value) => enquiry.products.some((product) => (product.sku ?? "").toLowerCase().includes(value.toLowerCase())) },
+    { id: "source", label: "Customer source", type: "select", options: [{ value: "registered", label: "Registered" }, { value: "guest", label: "Guest" }], matches: (enquiry, value) => Boolean(enquiry.userId) === (value === "registered") },
+  ];
 }
 
 export function EnquiriesTable() {
+  const { state, refresh } = useServerData(getEnquiries);
   return (
     <div className="min-w-0 space-y-6">
-      <RecordsPageHeader title="Enquiries" description="Track customer enquiries and view every product included in a request." />
-      <RecordsTable data={mockEnquiries} columns={columns} entityName="enquiries" searchPlaceholder="Search customer, subject, product…" searchText={searchText} filters={filters} />
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <RecordsPageHeader title="Enquiries" description="Track customer enquiries and view every product included in a request." sample={false} />
+        <Button variant="outline" disabled={state.status === "loading"} onClick={refresh}>Refresh</Button>
+      </div>
+      {state.status === "success" ? <RecordsTable data={state.data} columns={columns} entityName="enquiries" searchFields={enquirySearchFields(state.data)} />
+        : <DirectoryState status={state.status} onRetry={refresh} resource="enquiries" />}
     </div>
   );
 }

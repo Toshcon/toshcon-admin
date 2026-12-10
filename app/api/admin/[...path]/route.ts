@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import axios from "axios";
 import { readAdminSession, sameOrigin } from "@/lib/auth/session";
 import { serverClient } from "@/lib/axios/clients";
-import { adminApiTarget } from "@/lib/auth/admin-api-routes";
+import { adminApiParams, adminApiTarget } from "@/lib/auth/admin-api-routes";
 
 async function proxy(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   if (request.method !== "GET" && !sameOrigin(request)) return NextResponse.json({ message: "Invalid request origin." }, { status: 403 });
@@ -15,8 +15,7 @@ async function proxy(request: Request, { params }: { params: Promise<{ path: str
     const input = request.method !== "GET" ? await request.json() : undefined;
     if (path === "uploads" && !["images", "documents"].includes(input?.kind)) return NextResponse.json({ message: "Choose an image or document upload." }, { status: 400 });
     const query = new URL(request.url).searchParams;
-    const params = path === "uploads/file" ? { key: query.get("key") ?? "" }
-      : path === "product-types" && query.has("categoryId") ? { categoryId: query.get("categoryId") } : {};
+    const params = adminApiParams(path, query);
     const upstream = await serverClient.request({ url: target, method: request.method, params,
       headers: { Authorization: `Bearer ${session.accessToken}` },
       ...(input !== undefined ? { data: input } : {}),
