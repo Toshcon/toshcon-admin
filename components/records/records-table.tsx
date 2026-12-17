@@ -35,6 +35,7 @@ export interface RecordFilter<T> {
   id: string;
   label: string;
   allLabel: string;
+  triggerClassName?: string;
   options: { value: string; label: string }[];
   matches: (record: T, value: string) => boolean;
 }
@@ -74,6 +75,7 @@ export function RecordsTable<T extends { id: string }>({
   searchPlaceholder,
   searchText,
   filters,
+  filterDropdownBelow = false,
   searchFields,
   fieldFilters,
   loading = false,
@@ -87,6 +89,7 @@ export function RecordsTable<T extends { id: string }>({
   searchPlaceholder?: string;
   searchText?: (record: T) => string;
   filters?: RecordFilter<T>[];
+  filterDropdownBelow?: boolean;
   searchFields?: RecordSearchField<T>[];
   fieldFilters?: RecordFieldFilter<T>[];
   loading?: boolean;
@@ -283,10 +286,10 @@ export function RecordsTable<T extends { id: string }>({
                   setPagination((current) => ({ ...current, pageIndex: 0 }));
                 }}
               >
-                <SelectTrigger aria-label={filter.label} className="w-36 sm:w-40">
+                <SelectTrigger aria-label={filter.label} className={filter.triggerClassName ?? "w-36 sm:w-40"}>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent alignItemWithTrigger={filterDropdownBelow ? false : undefined} collisionAvoidance={filterDropdownBelow ? { side: "none", align: "shift" } : undefined}>
                   {items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
                 </SelectContent>
               </Select>
