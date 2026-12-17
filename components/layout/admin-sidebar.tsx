@@ -8,6 +8,8 @@ import {
   Building2,
   LayoutDashboard,
   FolderTree,
+  BriefcaseBusiness,
+  FileText,
   LogOut,
   MessageSquare,
   Package,
@@ -46,6 +48,10 @@ const navigationGroups = [
   [
     { title: "Enquiries", href: "/enquiries", icon: MessageSquare },
     { title: "Orders", href: "/orders", icon: ShoppingCart },
+  ],
+  [
+    { title: "Job Posting", href: "/job-postings", icon: BriefcaseBusiness },
+    { title: "Applications", href: "/applications", icon: FileText },
   ],
 ] as const;
 
