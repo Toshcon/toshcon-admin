@@ -28,15 +28,17 @@ import {
   fetchProductOptions,
   productErrorMessage,
   saveProductSection,
+  saveProductSeo,
 } from "@/lib/products/api";
 import { useServerData } from "@/hooks/use-server-data";
 import { ProductFiles } from "@/components/products/media/product-files";
 import { ProductDetailsFields } from "./forms/product-details-fields";
-import { emptyProductSeo, ProductSeoFields } from "./forms/product-seo-fields";
+import { ProductSeoFields } from "./forms/product-seo-fields";
 import type {
   ProductDraft,
   ProductFile,
   ProductOptions,
+  ProductSeo,
 } from "@/types/products";
 
 const tabs = [
@@ -46,7 +48,7 @@ const tabs = [
   "Product SEO",
 ] as const;
 
-export function ProductEditor({ initial }: { initial: ProductDraft }) {
+export function ProductEditor({ initial }: { initial: ProductDraft & { seo: ProductSeo } }) {
   const choices = useServerData(fetchProductOptions);
   const options: ProductOptions =
     choices.state.status === "success"
@@ -69,8 +71,8 @@ export function ProductEditor({ initial }: { initial: ProductDraft }) {
   const [details, setDetails] = useState(initial.product);
   const [images, setImages] = useState(initial.images);
   const [documents, setDocuments] = useState(initial.documents);
-  const [seo, setSeo] = useState(emptyProductSeo);
-  const [savedSeo, setSavedSeo] = useState(emptyProductSeo);
+  const [seo, setSeo] = useState(initial.seo);
+  const [savedSeo, setSavedSeo] = useState(initial.seo);
   const [tab, setTab] = useState(0);
   const router = useRouter();
   const [pending, setPending] = useState<
@@ -78,7 +80,7 @@ export function ProductEditor({ initial }: { initial: ProductDraft }) {
   >(null);
   const [busyTab, setBusyTab] = useState<number | null>(null);
   const [messages, setMessages] = useState(["", "", "", ""]);
-  const [saved, setSaved] = useState(() => ({ ...initial, product: details }));
+  const [saved, setSaved] = useState<ProductDraft>(initial);
   const [saveError, setSaveError] = useState("");
   const sameFiles = (current: ProductFile[], previous: ProductFile[]) =>
     current.length === previous.length &&
@@ -145,16 +147,6 @@ export function ProductEditor({ initial }: { initial: ProductDraft }) {
       return;
     }
     if (busyTab !== null) return;
-    if (index === 3) {
-      setSavedSeo(seo);
-      setSaveError("");
-      setMessages((current) =>
-        current.map((message, tabIndex) =>
-          tabIndex === 3 ? "SEO changes saved for this session." : message,
-        ),
-      );
-      return;
-    }
     const draft = {
       product: index === 0 ? details : saved.product,
       images: index === 1 ? images : saved.images,
@@ -163,6 +155,16 @@ export function ProductEditor({ initial }: { initial: ProductDraft }) {
     setBusyTab(index);
     setSaveError("");
     try {
+      if (index === 3) {
+        const { updatedAt } = await saveProductSeo(saved.product.id, seo);
+        setSavedSeo(seo);
+        setSaved((current) => ({ ...current, product: { ...current.product, updatedAt } }));
+        setDetails((current) => ({ ...current, updatedAt }));
+        setMessages((current) => current.map((message, tabIndex) =>
+          tabIndex === index ? "Saved successfully." : message,
+        ));
+        return;
+      }
       const result = await saveProductSection(saved.product.id, index, draft);
       setSaved((current) => ({
         product:

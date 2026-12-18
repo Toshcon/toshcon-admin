@@ -3,21 +3,7 @@
 import { Input, Textarea } from "@/components/ui";
 import { FormField } from "@/components/shared/form-fields";
 
-export interface ProductSeo {
-  title: string;
-  description: string;
-  keywords: string;
-  metaTags: string;
-  metaSchema: string;
-}
-
-export const emptyProductSeo: ProductSeo = {
-  title: "",
-  description: "",
-  keywords: "",
-  metaTags: "",
-  metaSchema: "",
-};
+import type { ProductSeo } from "@/types/products";
 
 export function ProductSeoFields({
   value,
