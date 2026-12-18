@@ -1,7 +1,15 @@
 import { APIS } from "@/constants/apis";
 import { requestErrorMessage } from "@/lib/axios/error-message";
 import { adminClient } from "@/lib/axios/admin-client";
-import type { ProductCreateInput, ProductDetails, ProductDraft, ProductFile, ProductOptions } from "@/types/products";
+import type { ProductCreateInput, ProductDetails, ProductDraft, ProductFile, ProductOptions, ProductSeo } from "@/types/products";
+
+type ProductSeoColumns = {
+  metaTitle: string | null;
+  metaDescription: string | null;
+  keywords: string | null;
+  metaTags: string | null;
+  metaSchema: unknown;
+};
 
 export async function createProduct(input: ProductCreateInput) {
   const { data } = await adminClient.post<ProductDetails>(APIS.admin.products.list, input);
@@ -15,11 +23,30 @@ export async function fetchProducts(signal?: AbortSignal) {
 
 export async function fetchProduct(id: string, signal?: AbortSignal) {
   const [product, images, documents] = await Promise.all([
-    adminClient.get<ProductDetails>(APIS.admin.products.detail(id), { signal }),
+    adminClient.get<ProductDetails & ProductSeoColumns>(APIS.admin.products.detail(id), { signal }),
     adminClient.get<ProductFile[]>(APIS.admin.products.section(id, "images"), { signal }),
     adminClient.get<ProductFile[]>(APIS.admin.products.section(id, "documents"), { signal }),
   ]);
-  return { product: product.data, images: images.data, documents: documents.data };
+  const { metaTitle, metaDescription, keywords, metaTags, metaSchema, ...details } = product.data;
+  const seo: ProductSeo = {
+    title: metaTitle ?? "",
+    description: metaDescription ?? "",
+    keywords: keywords ?? "",
+    metaTags: metaTags ?? "",
+    metaSchema: metaSchema == null ? "" : JSON.stringify(metaSchema, null, 2),
+  };
+  return { product: details, images: images.data, documents: documents.data, seo };
+}
+
+export async function saveProductSeo(id: string, seo: ProductSeo) {
+  const { data } = await adminClient.put<{ updatedAt: string }>(APIS.admin.products.section(id, "seo"), {
+    metaTitle: seo.title,
+    metaDescription: seo.description,
+    keywords: seo.keywords,
+    metaTags: seo.metaTags,
+    metaSchema: seo.metaSchema,
+  });
+  return data;
 }
 
 export async function fetchProductOptions(signal?: AbortSignal) {

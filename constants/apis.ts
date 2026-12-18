@@ -17,7 +17,7 @@ export const APIS = {
       list: "/products",
       detail: (id: string) => `/products/${id}`,
       options: "/products/options",
-      section: (id: string, section: "details" | "images" | "documents") => `/products/${id}/${section}`,
+      section: (id: string, section: "details" | "images" | "documents" | "seo") => `/products/${id}/${section}`,
     },
     productCategories: {
       list: "/product-categories",

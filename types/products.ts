@@ -5,6 +5,14 @@ export interface ProductSpecification {
   value: string;
 }
 
+export interface ProductSeo {
+  title: string;
+  description: string;
+  keywords: string;
+  metaTags: string;
+  metaSchema: string;
+}
+
 export interface ProductDetails extends Omit<BaseProductRecord, "prices"> {
   zId: string;
   productGroup: string | null;
