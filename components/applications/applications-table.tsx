@@ -76,9 +76,9 @@ function ApplicationDetails({ application, onSaved }: {
               {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           ) },
-          { label: "Job posting", value: application.jobTitle, wide: true },
-          { label: "Job ID", value: application.jobReference },
-          { label: "Job slug", value: application.jobSlug },
+          { label: "Job posting", value: `${application.jobTitle}${application.jobId ? "" : " (deleted)"}`, wide: true },
+          { label: "Job ID", value: application.jobReference || "—" },
+          { label: "Job slug", value: application.jobSlug || "—" },
           { label: "Email", value: application.email },
           { label: "Mobile", value: application.mobile },
           { label: "Current location", value: application.currentLocation },
@@ -127,7 +127,7 @@ export function ApplicationsTable() {
       cell: ({ row }) => (
         <div className="space-y-1">
           <p className="font-medium">{row.original.jobTitle}</p>
-          <p className="text-xs text-muted-foreground">{row.original.jobReference}</p>
+          <p className="text-xs text-muted-foreground">{row.original.jobReference}{!row.original.jobId && " · Deleted job"}</p>
         </div>
       ),
     }),
@@ -143,7 +143,10 @@ export function ApplicationsTable() {
     { id: "jobReference", label: "Job ID", type: "text", matches: (application, value) => application.jobReference.toLowerCase().includes(value.toLowerCase()) },
     { id: "email", label: "Email", type: "text", matches: (application, value) => application.email.toLowerCase().includes(value.toLowerCase()) },
     { id: "mobile", label: "Mobile", type: "text", matches: (application, value) => application.mobile.includes(value) },
-    { id: "job", label: "Job posting", type: "select", options: jobs.map((job) => ({ value: job.id, label: `${job.title} (${job.jobId})` })), matches: (application, value) => application.jobId === value },
+    { id: "job", label: "Job posting", type: "select", options: [
+      ...jobs.map((job) => ({ value: job.id, label: `${job.title} (${job.jobId})` })),
+      ...(applications.some((application) => !application.jobId) ? [{ value: "deleted", label: "Deleted job postings" }] : []),
+    ], matches: (application, value) => value === "deleted" ? application.jobId === null : application.jobId === value },
     { id: "status", label: "Application status", type: "select", options: Object.entries(statusLabels).map(([value, label]) => ({ value, label })), matches: (application, value) => application.status === value },
     { id: "location", label: "Location", type: "text", matches: (application, value) => application.currentLocation.toLowerCase().includes(value.toLowerCase()) },
   ];

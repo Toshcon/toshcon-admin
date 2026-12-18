@@ -15,7 +15,7 @@ test("the session proxy covers every admin API with its supported method", () =>
     ["GET", "product-types"], ["POST", "product-types"], ["GET", `product-types/${id}`], ["PUT", `product-types/${id}`],
     ["PUT", "product-types/order"],
     ["POST", "uploads"], ["GET", "uploads/file"],
-    ["GET", "careers"], ["POST", "careers"], ["PUT", `careers/${id}`],
+    ["GET", "careers"], ["POST", "careers"], ["PUT", `careers/${id}`], ["DELETE", `careers/${id}`],
     ["GET", "applications"], ["PATCH", `applications/${id}/status`], ["GET", `applications/${id}/file`],
   ]) assert.equal(adminApiTarget(method, path), `/api/v1/${path}`);
   assert.equal(adminApiTarget("GET", "health"), "/api/v1/admin/health");
@@ -33,5 +33,5 @@ test("the admin proxy cannot forward arbitrary routes, methods, or authenticatio
   for (const [method, path] of [["GET", "auth/me"], ["POST", "auth/signup"], ["GET", "../auth/me"], ["GET", "users/me/gst-certificates"],
     ["GET", "products/invalid-id"], ["POST", "uploads/file"], ["DELETE", `products/${id}`], ["PATCH", `products/${id}/details`],
     ["GET", "https://example.com"], ["GET", "uploads/file/extra"], ["POST", "enquiries"], ["PATCH", `enquiries/${id}`],
-    ["POST", "applications"], ["GET", "applications/invalid/file"], ["PUT", `applications/${id}/status`], ["DELETE", `careers/${id}`]]) assert.equal(adminApiTarget(method, path), null);
+    ["POST", "applications"], ["GET", "applications/invalid/file"], ["PUT", `applications/${id}/status`], ["DELETE", "careers/invalid"], ["DELETE", "careers"], ["DELETE", `applications/${id}`]]) assert.equal(adminApiTarget(method, path), null);
 });

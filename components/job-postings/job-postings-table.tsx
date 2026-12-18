@@ -7,10 +7,12 @@ import { Badge, Button } from "@/components/ui";
 import { RecordDetails, RecordFields } from "@/components/records/record-details";
 import { RecordsPageHeader, RecordsTable, type RecordSearchField } from "@/components/records/records-table";
 import type { RecordTableFeatures } from "@/components/records/table-features";
+import { JobDeleteDialog } from "@/components/job-postings/job-delete-dialog";
 import { JobPostingDialog, employmentLabels } from "@/components/job-postings/job-posting-dialog";
 import { useServerData } from "@/hooks/use-server-data";
 import { fetchJobs } from "@/lib/careers/api";
 import { requestErrorMessage } from "@/lib/axios/error-message";
+import { descriptionContent } from "@/lib/products/description";
 import { formatRecordDate } from "@/lib/records/format";
 import type { JobPost } from "@/types/careers";
 
@@ -26,7 +28,9 @@ function JobDetails({ job }: { job: JobPost }) {
         { label: "Experience", value: job.experience || "—" },
         { label: "Status", value: job.isActive ? "Active" : "Draft" },
         { label: "Closing date", value: job.closesAt ? formatRecordDate(job.closesAt) : "—" },
-        { label: "Description", value: <span className="whitespace-pre-wrap">{job.description}</span>, wide: true },
+        { label: "Description", value: typeof descriptionContent(job.description) === "string"
+          ? <div className="product-description-content" dangerouslySetInnerHTML={{ __html: job.description }} />
+          : <span className="whitespace-pre-wrap">{job.description}</span>, wide: true },
         { label: "Requirements", value: <span className="whitespace-pre-wrap">{job.requirements || "—"}</span>, wide: true },
         { label: "LinkedIn URL", value: job.linkedinUrl || "—" },
         { label: "Created", value: formatRecordDate(job.createdAt) },
@@ -43,6 +47,7 @@ export function JobPostingsTable() {
   const jobs = state.status === "success" ? state.data : [];
   const loading = state.status === "loading";
   const error = state.status === "error" ? requestErrorMessage(state.error, "Could not load job postings.") : "";
+  const [deleting, setDeleting] = useState<JobPost | null>(null);
   const [editing, setEditing] = useState<JobPost | "new" | null>(null);
 
   const departments = [...new Set(jobs.flatMap((job) => job.department ? [job.department] : []))].sort();
@@ -71,6 +76,7 @@ export function JobPostingsTable() {
         <div className="flex items-center gap-2">
           <JobDetails job={row.original} />
           <Button size="sm" variant="outline" onClick={() => setEditing(row.original)} aria-label={`Edit ${row.original.title}`}>Edit</Button>
+          <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setDeleting(row.original)} aria-label={`Delete ${row.original.title}`}>Delete</Button>
         </div>
       ),
     }),
@@ -97,6 +103,11 @@ export function JobPostingsTable() {
         </div>
       </div>
       <RecordsTable data={jobs} columns={columns} entityName="job postings" searchFields={searchFields} loading={loading} error={error} onRetry={refresh} />
+      {deleting && <JobDeleteDialog
+        job={deleting}
+        onDeleted={() => { setDeleting(null); refresh(); }}
+        onClose={() => setDeleting(null)}
+      />}
       {editing && <JobPostingDialog
         key={editing === "new" ? "new" : editing.id}
         job={editing === "new" ? undefined : editing}

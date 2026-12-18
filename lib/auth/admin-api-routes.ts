@@ -4,6 +4,7 @@ const routes: Record<string, RegExp> = {
   POST: new RegExp(`^(products|product-categories|product-types|uploads|organisations/${id}/notification|careers)$`),
   PUT: new RegExp(`^(products/${id}/(details|images|documents)|(product-categories|product-types)/${id}|product-types/order|careers/${id})$`),
   PATCH: new RegExp(`^((users|organisations)/${id}/approval|organisations/${id}/rejection|applications/${id}/status)$`),
+  DELETE: new RegExp(`^careers/${id}$`),
 };
 
 export function adminApiTarget(method: string, path: string) {

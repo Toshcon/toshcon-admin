@@ -30,7 +30,7 @@ export type ApplicationStatus = "new" | "under_review" | "shortlisted" | "reject
 
 export type JobApplication = {
   id: string;
-  jobId: string;
+  jobId: string | null;
   name: string;
   mobile: string;
   email: string;

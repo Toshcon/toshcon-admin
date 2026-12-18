@@ -7,6 +7,7 @@ import {
   Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader,
   DialogTitle, Input, Textarea,
 } from "@/components/ui";
+import { ProductDescriptionEditor } from "@/components/products/forms/product-description-editor";
 import { FormField } from "@/components/shared/form-fields";
 import { Loader } from "@/components/shared/loader";
 import { slugify } from "@/lib/products/slugify";
@@ -72,6 +73,14 @@ export function JobPostingDialog({ job, departments, onSaved, onClose }: {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving || submitting.current) return;
+    if (!draft.description.replace(/<[^>]*>/g, "").replace(/&(?:nbsp|#160|#xA0);/gi, " ").trim()) {
+      setError("Description is required.");
+      return;
+    }
+    if (draft.description.length > 50000) {
+      setError("Description must be 50,000 characters or fewer.");
+      return;
+    }
     submitting.current = true;
     setSaving(true);
     setError("");
@@ -135,7 +144,7 @@ export function JobPostingDialog({ job, departments, onSaved, onClose }: {
               </FormField>
               <div className="sm:col-span-2">
                 <FormField label="Description *">
-                  <Textarea required maxLength={50000} rows={4} value={draft.description} onChange={(event) => set("description", event.target.value)} />
+                  <ProductDescriptionEditor value={draft.description} onChange={(value) => set("description", value ?? "")} disabled={saving} allowImages={false} />
                 </FormField>
               </div>
               <div className="sm:col-span-2">

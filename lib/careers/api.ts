@@ -27,6 +27,10 @@ export async function fetchApplications(signal?: AbortSignal) {
   return data;
 }
 
+export async function deleteJob(id: string) {
+  await adminClient.delete(APIS.admin.careers.detail(id));
+}
+
 export async function saveApplicationStatus(id: string, status: ApplicationStatus) {
   const { data } = await adminClient.patch<Omit<JobApplication, "jobTitle" | "jobSlug" | "jobReference">>(
     APIS.admin.applications.status(id), { status },
