@@ -40,11 +40,11 @@ export async function fetchProduct(id: string, signal?: AbortSignal) {
 
 export async function saveProductSeo(id: string, seo: ProductSeo) {
   const { data } = await adminClient.put<{ updatedAt: string }>(APIS.admin.products.section(id, "seo"), {
-    metaTitle: seo.title,
-    metaDescription: seo.description,
-    keywords: seo.keywords,
-    metaTags: seo.metaTags,
-    metaSchema: seo.metaSchema,
+    metaTitle: seo.title || null,
+    metaDescription: seo.description || null,
+    keywords: seo.keywords || null,
+    metaTags: seo.metaTags || null,
+    metaSchema: seo.metaSchema || null,
   });
   return data;
 }
