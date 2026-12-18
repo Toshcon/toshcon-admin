@@ -1,38 +1,100 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from "react";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
 import Image from "@tiptap/extension-image";
-import { AlignCenter, AlignLeft, AlignRight, Bold, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered, Redo2, Strikethrough, Underline, Undo2, Unlink } from "lucide-react";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label } from "@/components/ui";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Highlighter,
+  ImagePlus,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  Redo2,
+  Strikethrough,
+  Underline,
+  Undo2,
+  Unlink,
+} from "lucide-react";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+} from "@/components/ui";
 import { FormError } from "@/components/shared/form-fields";
 import { UploadProgress } from "@/components/uploads/file-upload";
 import { uploadErrorMessage, uploadProductFile } from "@/lib/uploads";
-import { descriptionContent, descriptionImageKey, descriptionImageUrl, descriptionLink } from "@/lib/products/description";
+import {
+  descriptionContent,
+  descriptionImageKey,
+  descriptionImageUrl,
+  descriptionLink,
+} from "@/lib/products/description";
 
 const StoredImage = Image.extend({
   addAttributes() {
-    return { ...this.parent?.(), storageKey: {
-      default: null,
-      parseHTML: (element) => descriptionImageKey(element.getAttribute("data-storage-key")) ?? descriptionImageKey(element.getAttribute("src")),
-      renderHTML: (attributes) => attributes.storageKey ? { "data-storage-key": attributes.storageKey } : {},
-    } };
+    return {
+      ...this.parent?.(),
+      storageKey: {
+        default: null,
+        parseHTML: (element) =>
+          descriptionImageKey(element.getAttribute("data-storage-key")) ??
+          descriptionImageKey(element.getAttribute("src")),
+        renderHTML: (attributes) =>
+          attributes.storageKey
+            ? { "data-storage-key": attributes.storageKey }
+            : {},
+      },
+    };
   },
   parseHTML() {
-    return [{ tag: "img", getAttrs: (element) => {
-      const key = descriptionImageKey(element.getAttribute("data-storage-key")) ?? descriptionImageKey(element.getAttribute("src"));
-      return key ? { src: descriptionImageUrl(key), storageKey: key } : false;
-    } }];
+    return [
+      {
+        tag: "img",
+        getAttrs: (element) => {
+          const key =
+            descriptionImageKey(element.getAttribute("data-storage-key")) ??
+            descriptionImageKey(element.getAttribute("src"));
+          return key
+            ? { src: descriptionImageUrl(key), storageKey: key }
+            : false;
+        },
+      },
+    ];
   },
   renderHTML({ node }) {
-    const key = descriptionImageKey(node.attrs.storageKey) ?? descriptionImageKey(node.attrs.src);
-    return ["img", {
-      ...(key ? { src: descriptionImageUrl(key), "data-storage-key": key } : {}),
-      alt: node.attrs.alt ?? "", ...(node.attrs.title ? { title: node.attrs.title } : {}),
-    }];
+    const key =
+      descriptionImageKey(node.attrs.storageKey) ??
+      descriptionImageKey(node.attrs.src);
+    return [
+      "img",
+      {
+        ...(key
+          ? { src: descriptionImageUrl(key), "data-storage-key": key }
+          : {}),
+        alt: node.attrs.alt ?? "",
+        ...(node.attrs.title ? { title: node.attrs.title } : {}),
+      },
+    ];
   },
 });
 
@@ -45,13 +107,18 @@ export function ProductDescriptionEditor({ id, value, onChange, disabled = false
   onLoadingChange?: (loading: boolean) => void;
 }) {
   const callbacks = useRef({ onChange, onLoadingChange });
-  useEffect(() => { callbacks.current = { onChange, onLoadingChange }; }, [onChange, onLoadingChange]);
+  useEffect(() => {
+    callbacks.current = { onChange, onLoadingChange };
+  }, [onChange, onLoadingChange]);
   const lastValue = useRef(value);
   const uploadLock = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const linkSelection = useRef<{ from: number; to: number } | null>(null);
   const mounted = useRef(true);
-  const [upload, setUpload] = useState<{ fileName: string; progress: number } | null>(null);
+  const [upload, setUpload] = useState<{
+    fileName: string;
+    progress: number;
+  } | null>(null);
   const [error, setError] = useState("");
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
@@ -63,11 +130,19 @@ export function ProductDescriptionEditor({ id, value, onChange, disabled = false
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2, 3, 4, 5, 6] },
-        blockquote: false, code: false, codeBlock: false, horizontalRule: false,
+        blockquote: false,
+        code: false,
+        codeBlock: false,
+        horizontalRule: false,
         link: {
           openOnClick: false,
-          isAllowedUri: (url, context) => context.defaultValidate(url) && /^(https?:|mailto:|tel:)/i.test(url),
-          HTMLAttributes: { target: "_blank", rel: "noopener noreferrer nofollow" },
+          isAllowedUri: (url, context) =>
+            context.defaultValidate(url) &&
+            /^(https?:|mailto:|tel:)/i.test(url),
+          HTMLAttributes: {
+            target: "_blank",
+            rel: "noopener noreferrer nofollow",
+          },
         },
       }),
       Highlight,
@@ -76,7 +151,13 @@ export function ProductDescriptionEditor({ id, value, onChange, disabled = false
     ],
     content: descriptionContent(value),
     editorProps: {
-      attributes: { id: id ?? "product-description", role: "textbox", "aria-label": "Description", "aria-multiline": "true", class: "product-description-content min-h-56 px-4 py-3 outline-none" },
+      attributes: {
+        id: id ?? "product-description",
+        role: "textbox",
+        "aria-label": "Description",
+        "aria-multiline": "true",
+        class: "product-description-content min-h-56 px-4 py-3 outline-none",
+      },
     },
     onUpdate: ({ editor: current }) => {
       const next = current.isEmpty ? null : current.getHTML();
@@ -85,46 +166,105 @@ export function ProductDescriptionEditor({ id, value, onChange, disabled = false
     },
   });
 
-  const state = useEditorState({ editor, selector: ({ editor: current }) => current ? {
-    bold: current.isActive("bold"), italic: current.isActive("italic"), strike: current.isActive("strike"),
-    underline: current.isActive("underline"), highlight: current.isActive("highlight"), link: current.isActive("link"),
-    bullet: current.isActive("bulletList"), ordered: current.isActive("orderedList"),
-    heading: current.getAttributes("heading").level as number | undefined,
-    left: current.isActive({ textAlign: "left" }) || !current.getAttributes("paragraph").textAlign && !current.getAttributes("heading").textAlign,
-    center: current.isActive({ textAlign: "center" }), right: current.isActive({ textAlign: "right" }),
-    undo: current.can().undo(), redo: current.can().redo(),
-  } : null });
+  const state = useEditorState({
+    editor,
+    selector: ({ editor: current }) =>
+      current
+        ? {
+            bold: current.isActive("bold"),
+            italic: current.isActive("italic"),
+            strike: current.isActive("strike"),
+            underline: current.isActive("underline"),
+            highlight: current.isActive("highlight"),
+            link: current.isActive("link"),
+            bullet: current.isActive("bulletList"),
+            ordered: current.isActive("orderedList"),
+            heading: current.getAttributes("heading").level as
+              | number
+              | undefined,
+            left:
+              current.isActive({ textAlign: "left" }) ||
+              (!current.getAttributes("paragraph").textAlign &&
+                !current.getAttributes("heading").textAlign),
+            center: current.isActive({ textAlign: "center" }),
+            right: current.isActive({ textAlign: "right" }),
+            undo: current.can().undo(),
+            redo: current.can().redo(),
+          }
+        : null,
+  });
 
   useEffect(() => {
     if (editor && value !== lastValue.current) {
-      editor.commands.setContent(descriptionContent(value), { emitUpdate: false });
+      editor.commands.setContent(descriptionContent(value), {
+        emitUpdate: false,
+      });
       lastValue.current = value;
     }
   }, [editor, value]);
-  useEffect(() => { editor?.setEditable(!busy, false); }, [editor, busy]);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    editor?.setEditable(!busy, false);
+  }, [editor, busy]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
-  function control(label: string, icon: ReactNode, action: () => void, active?: boolean, unavailable = false) {
-    return <Button type="button" variant={active ? "secondary" : "ghost"} size="icon-sm" aria-label={label} title={label}
-      aria-pressed={active} disabled={!editor || busy || unavailable} onMouseDown={(event) => event.preventDefault()} onClick={action}>{icon}</Button>;
+  function control(
+    label: string,
+    icon: ReactNode,
+    action: () => void,
+    active?: boolean,
+    unavailable = false,
+  ) {
+    return (
+      <Button
+        type="button"
+        variant={active ? "secondary" : "ghost"}
+        size="icon-sm"
+        aria-label={label}
+        title={label}
+        aria-pressed={active}
+        disabled={!editor || busy || unavailable}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={action}
+      >
+        {icon}
+      </Button>
+    );
   }
 
   function saveLink() {
     const href = descriptionLink(link);
-    if (!href) { setLinkError("Enter a valid website, email, or telephone link."); return; }
+    if (!href) {
+      setLinkError("Enter a valid website, email, or telephone link.");
+      return;
+    }
     if (!editor) return;
     const selection = linkSelection.current ?? editor.state.selection;
-    editor.chain().focus().setTextSelection({ from: selection.from, to: selection.to }).extendMarkRange("link").setLink({ href }).run();
+    editor
+      .chain()
+      .focus()
+      .setTextSelection({ from: selection.from, to: selection.to })
+      .extendMarkRange("link")
+      .setLink({ href })
+      .run();
     setLinkOpen(false);
   }
 
   async function addImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file || !editor || uploadLock.current || busy) return;
+    if (!allowImages || !file || !editor || uploadLock.current || busy) return;
     setError("");
-    if (!/\.(png|jpe?g|webp|gif|avif)$/i.test(file.name) || file.size === 0 || file.size > 2 * 1024 * 1024) {
-      setError("Choose a PNG, JPG, WebP, GIF, or AVIF image up to 2 MB.");
+    if (
+      !/\.(png|jpe?g|webp|gif|avif)$/i.test(file.name) ||
+      file.size === 0 ||
+      file.size > 20 * 1024 * 1024
+    ) {
+      setError("Choose a PNG, JPG, WebP, GIF, or AVIF image up to 20 MB.");
       return;
     }
     uploadLock.current = true;
@@ -135,9 +275,18 @@ export function ProductDescriptionEditor({ id, value, onChange, disabled = false
         if (mounted.current) setUpload({ fileName: file.name, progress });
       });
       if (!mounted.current || editor.isDestroyed) return;
-      editor.chain().focus().insertContent({ type: "image", attrs: {
-        src: descriptionImageUrl(uploaded.key), storageKey: uploaded.key, alt: file.name.replace(/\.[^.]+$/, ""),
-      } }).run();
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: "image",
+          attrs: {
+            src: descriptionImageUrl(uploaded.key),
+            storageKey: uploaded.key,
+            alt: file.name.replace(/\.[^.]+$/, ""),
+          },
+        })
+        .run();
     } catch (cause) {
       if (mounted.current) setError(uploadErrorMessage(cause));
     } finally {
@@ -184,7 +333,7 @@ export function ProductDescriptionEditor({ id, value, onChange, disabled = false
       <EditorContent editor={editor} />
     </div>
     {allowImages && <input ref={input} type="file" className="sr-only" tabIndex={-1} aria-label="Description image" accept=".png,.jpg,.jpeg,.webp,.gif,.avif" disabled={busy} onChange={(event) => void addImage(event)} />}
-    {allowImages && <p className="text-xs text-muted-foreground">Images up to 2 MB. Save the product details to keep your description changes.</p>}
+    {allowImages && <p className="text-xs text-muted-foreground">Images up to 20 MB. Save the product details to keep your description changes.</p>}
     {upload && <UploadProgress {...upload} />}
     {error && <FormError message={error} />}
     <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
