@@ -12,7 +12,7 @@ async function proxy(request: Request, { params }: { params: Promise<{ path: str
   const target = adminApiTarget(request.method, path);
   if (!target) return NextResponse.json({ message: "Not found." }, { status: 404 });
   try {
-    const input = request.method !== "GET" ? await request.json() : undefined;
+    const input = !["GET", "DELETE"].includes(request.method) ? await request.json() : undefined;
     if (path === "uploads" && !["images", "documents"].includes(input?.kind)) return NextResponse.json({ message: "Choose an image or document upload." }, { status: 400 });
     const query = new URL(request.url).searchParams;
     const params = adminApiParams(path, query);
@@ -34,4 +34,4 @@ async function proxy(request: Request, { params }: { params: Promise<{ path: str
     return NextResponse.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
   }
 }
-export { proxy as GET, proxy as POST, proxy as PUT, proxy as PATCH };
+export { proxy as GET, proxy as POST, proxy as PUT, proxy as PATCH, proxy as DELETE };

@@ -36,12 +36,13 @@ const StoredImage = Image.extend({
   },
 });
 
-export function ProductDescriptionEditor({ id, value, onChange, disabled = false, onLoadingChange }: {
+export function ProductDescriptionEditor({ id, value, onChange, disabled = false, allowImages = true, onLoadingChange }: {
   id?: string;
   value: string | null;
   onChange: (value: string | null) => void;
   disabled?: boolean;
-  onLoadingChange: (loading: boolean) => void;
+  allowImages?: boolean;
+  onLoadingChange?: (loading: boolean) => void;
 }) {
   const callbacks = useRef({ onChange, onLoadingChange });
   useEffect(() => { callbacks.current = { onChange, onLoadingChange }; }, [onChange, onLoadingChange]);
@@ -71,7 +72,7 @@ export function ProductDescriptionEditor({ id, value, onChange, disabled = false
       }),
       Highlight,
       TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right"] }),
-      StoredImage.configure({ allowBase64: false }),
+      ...(allowImages ? [StoredImage.configure({ allowBase64: false })] : []),
     ],
     content: descriptionContent(value),
     editorProps: {
@@ -128,7 +129,7 @@ export function ProductDescriptionEditor({ id, value, onChange, disabled = false
     }
     uploadLock.current = true;
     setUpload({ fileName: file.name, progress: 0 });
-    callbacks.current.onLoadingChange(true);
+    callbacks.current.onLoadingChange?.(true);
     try {
       const uploaded = await uploadProductFile(file, "images", (progress) => {
         if (mounted.current) setUpload({ fileName: file.name, progress });
@@ -141,7 +142,7 @@ export function ProductDescriptionEditor({ id, value, onChange, disabled = false
       if (mounted.current) setError(uploadErrorMessage(cause));
     } finally {
       uploadLock.current = false;
-      if (mounted.current) { setUpload(null); callbacks.current.onLoadingChange(false); }
+      if (mounted.current) { setUpload(null); callbacks.current.onLoadingChange?.(false); }
     }
   }
 
@@ -176,14 +177,14 @@ export function ProductDescriptionEditor({ id, value, onChange, disabled = false
           setLink(editor.getAttributes("link").href ?? ""); setLinkError(""); setLinkOpen(true);
         }}><Link2 /></Button>
         {control("Remove link", <Unlink />, () => { editor?.chain().focus().extendMarkRange("link").unsetLink().run(); }, undefined, !state?.link)}
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Upload image" title="Upload image" disabled={!editor || busy} onMouseDown={(event) => event.preventDefault()} onClick={() => input.current?.click()}><ImagePlus /></Button>
+        {allowImages && <Button type="button" variant="ghost" size="icon-sm" aria-label="Upload image" title="Upload image" disabled={!editor || busy} onMouseDown={(event) => event.preventDefault()} onClick={() => input.current?.click()}><ImagePlus /></Button>}
         {control("Undo", <Undo2 />, () => { editor?.chain().focus().undo().run(); }, undefined, !state?.undo)}
         {control("Redo", <Redo2 />, () => { editor?.chain().focus().redo().run(); }, undefined, !state?.redo)}
       </div>
       <EditorContent editor={editor} />
     </div>
-    <input ref={input} type="file" className="sr-only" tabIndex={-1} aria-label="Description image" accept=".png,.jpg,.jpeg,.webp,.gif,.avif" disabled={busy} onChange={(event) => void addImage(event)} />
-    <p className="text-xs text-muted-foreground">Images up to 2 MB. Save the product details to keep your description changes.</p>
+    {allowImages && <input ref={input} type="file" className="sr-only" tabIndex={-1} aria-label="Description image" accept=".png,.jpg,.jpeg,.webp,.gif,.avif" disabled={busy} onChange={(event) => void addImage(event)} />}
+    {allowImages && <p className="text-xs text-muted-foreground">Images up to 2 MB. Save the product details to keep your description changes.</p>}
     {upload && <UploadProgress {...upload} />}
     {error && <FormError message={error} />}
     <Dialog open={linkOpen} onOpenChange={setLinkOpen}>

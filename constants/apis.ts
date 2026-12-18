@@ -4,6 +4,15 @@ export const APIS = {
     users: "/users",
     enquiries: { analytics: "/enquiries/analytics" },
     organisations: "/organisations",
+    careers: {
+      list: "/careers",
+      detail: (id: string) => `/careers/${id}`,
+    },
+    applications: {
+      list: "/applications",
+      status: (id: string) => `/applications/${id}/status`,
+      file: (id: string) => `/applications/${id}/file`,
+    },
     products: {
       list: "/products",
       detail: (id: string) => `/products/${id}`,
