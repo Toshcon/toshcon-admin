@@ -34,6 +34,7 @@ export async function saveProductSection(id: string, section: number, draft: Pro
     name: product.name, slug: product.slug, sku: product.sku,
     description: product.description, stockQuantity: product.stockQuantity,
     specification: product.specification,
+    youtubeUrl: product.youtubeUrl,
     productCategoryId: product.productCategoryId, productTypeId: product.productTypeId,
     bannerImage: product.bannerImage, isActive: product.isActive,
     unitPrice: product.unitPrice, dealerPrice: product.dealerPrice, gstRate: product.gstRate,

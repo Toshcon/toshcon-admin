@@ -54,6 +54,15 @@ export function ProductDetailsFields({ details, options, onChange, onLoadingChan
         <FormField label="Stock quantity"><Input type="number" required min="0" max={2147483647} step="1" value={Number.isNaN(details.stockQuantity) ? "" : details.stockQuantity} onChange={(event) => update("stockQuantity", event.target.valueAsNumber)} /></FormField>
         <BannerUpload value={details.bannerImage} onChange={(key) => update("bannerImage", key)} onLoadingChange={onLoadingChange} />
       </div>
+      <FormField label="YouTube Video URL">
+        <Input
+          type="url"
+          maxLength={500}
+          placeholder="https://www.youtube.com/watch?v=..."
+          value={details.youtubeUrl ?? ""}
+          onChange={(event) => update("youtubeUrl", event.target.value || null)}
+        />
+      </FormField>
       <FormField label="Description"><ProductDescriptionEditor value={details.description} onChange={(value) => update("description", value)} onLoadingChange={onLoadingChange} disabled={disabled} /></FormField>
       <ProductSpecificationsFields value={details.specification ?? []} onChange={(value) => update("specification", value)} disabled={disabled} />
       <div className="grid gap-5 border-t pt-5 sm:grid-cols-2 xl:grid-cols-3">

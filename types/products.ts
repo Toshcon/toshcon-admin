@@ -14,6 +14,7 @@ export interface ProductDetails extends Omit<BaseProductRecord, "prices"> {
   unitPrice: string;
   dealerPrice: string | null;
   specification: ProductSpecification[] | null;
+  youtubeUrl: string | null;
 }
 
 export type ProductInput = Omit<ProductDetails, "id" | "zId" | "createdAt" | "updatedAt" | "categoryName" | "productTypeName">;
