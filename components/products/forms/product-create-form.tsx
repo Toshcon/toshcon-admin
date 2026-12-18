@@ -32,6 +32,7 @@ import { ProductDetailsFields } from "./product-details-fields";
 const emptyProduct: ProductCreateInput = {
   zId: "", name: "", slug: "", sku: null, description: null,
   productCategoryId: "", productTypeId: "", stockQuantity: 0, bannerImage: null,
+  youtubeUrl: null,
   isActive: true, unitPrice: "", dealerPrice: null, gstRate: null,
   productGroup: null, productCode: null, hsnCode: null,
   specification: [],
