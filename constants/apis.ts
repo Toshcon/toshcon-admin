@@ -8,6 +8,10 @@ export const APIS = {
       list: "/careers",
       detail: (id: string) => `/careers/${id}`,
     },
+    events: {
+      list: "/events",
+      detail: (id: string) => `/events/${id}`,
+    },
     applications: {
       list: "/applications",
       status: (id: string) => `/applications/${id}/status`,
