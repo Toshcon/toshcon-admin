@@ -5,6 +5,11 @@ export interface EventShowcase {
   eventDate: string;
   bannerImage: string | null;
   content: string;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  keywords: string | null;
+  metaTags: string | null;
+  metaSchema: unknown;
   createdAt: string;
   updatedAt: string;
 }

@@ -11,6 +11,7 @@ export const APIS = {
     events: {
       list: "/events",
       detail: (id: string) => `/events/${id}`,
+      seo: (id: string) => `/events/${id}/seo`,
     },
     applications: {
       list: "/applications",
