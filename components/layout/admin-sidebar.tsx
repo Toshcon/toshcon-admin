@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Building2,
+  CalendarDays,
   LayoutDashboard,
   FolderTree,
   BriefcaseBusiness,
@@ -52,6 +53,9 @@ const navigationGroups = [
   [
     { title: "Job Posting", href: "/job-postings", icon: BriefcaseBusiness },
     { title: "Applications", href: "/applications", icon: FileText },
+  ],
+  [
+    { title: "Event Showcase", href: "/events", icon: CalendarDays },
   ],
 ] as const;
 
